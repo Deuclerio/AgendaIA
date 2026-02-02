@@ -1,0 +1,115 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Clientes</h1>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCliente" id="btnNovoCliente"><i class="bi bi-plus-lg"></i> Novo cliente</button>
+</div>
+<div id="alertClientes" class="alert d-none mb-3" role="alert"></div>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Telefone</th>
+                        <th>E-mail</th>
+                        <th width="100"></th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyClientes">
+                    <tr><td colspan="4" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalClienteTitle">Novo cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formCliente">
+                <div class="modal-body">
+                    <input type="hidden" id="clienteId" name="id" />
+                    <div class="mb-3">
+                        <label for="clienteNome" class="form-label">Nome *</label>
+                        <input type="text" class="form-control" id="clienteNome" name="nome" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="clienteTelefone" class="form-label">Telefone</label>
+                        <input type="text" class="form-control" id="clienteTelefone" name="telefone" placeholder="(00) 00000-0000" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="clienteEmail" class="form-label">E-mail</label>
+                        <input type="email" class="form-control" id="clienteEmail" name="email" />
+                    </div>
+                    <div id="alertFormCliente" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarCliente">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+    function showAlert(msg, isError) {
+        var a = $('#alertClientes');
+        a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+    function loadClientes() {
+        site.apiGet('/clientes').done(function(data) {
+            var tbody = $('#tbodyClientes');
+            if (!data || data.length === 0) {
+                tbody.html('<tr><td colspan="4" class="text-center text-muted">Nenhum cliente cadastrado.</td></tr>');
+                return;
+            }
+            tbody.html(data.map(function(c) {
+                return '<tr><td>' + (c.nome || '') + '</td><td>' + (c.telefone || '-') + '</td><td>' + (c.email || '-') + '</td><td><button type="button" class="btn btn-sm btn-outline-primary editar-cliente" data-id="' + c.id + '">Editar</button></td></tr>';
+            }).join(''));
+        }).fail(function() { $('#tbodyClientes').html('<tr><td colspan="4" class="text-center text-danger">Erro ao carregar clientes.</td></tr>'); });
+    }
+    $('#btnNovoCliente').on('click', function() {
+        $('#modalClienteTitle').text('Novo cliente');
+        $('#formCliente')[0].reset();
+        $('#clienteId').val('');
+    });
+    $('#tbodyClientes').on('click', '.editar-cliente', function() {
+        var id = $(this).data('id');
+        site.apiGet('/clientes/' + id).done(function(c) {
+            $('#modalClienteTitle').text('Editar cliente');
+            $('#clienteId').val(c.id);
+            $('#clienteNome').val(c.nome);
+            $('#clienteTelefone').val(c.telefone || '');
+            $('#clienteEmail').val(c.email || '');
+            $('#modalCliente').modal('show');
+        });
+    });
+    $('#formCliente').on('submit', function(e) {
+        e.preventDefault();
+        var id = $('#clienteId').val();
+        var payload = { nome: $('#clienteNome').val(), telefone: $('#clienteTelefone').val() || null, email: $('#clienteEmail').val() || null };
+        var alertEl = $('#alertFormCliente').addClass('d-none').empty();
+        $('#btnSalvarCliente').prop('disabled', true);
+        var req = id ? site.apiPut('/clientes/' + id, payload) : site.apiPost('/clientes', payload);
+        req.done(function() {
+            $('#modalCliente').modal('hide');
+            loadClientes();
+            showAlert(id ? 'Cliente atualizado.' : 'Cliente cadastrado.', false);
+        }).fail(function(xhr) {
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao salvar.';
+            alertEl.text(msg).removeClass('d-none');
+        }).always(function() { $('#btnSalvarCliente').prop('disabled', false); });
+    });
+    loadClientes();
+});
+</script>
+}

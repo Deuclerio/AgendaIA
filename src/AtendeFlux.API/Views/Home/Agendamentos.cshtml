@@ -1,0 +1,131 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Agendamentos</h1>
+    <div class="d-flex gap-2 align-items-center">
+        <input type="date" class="form-control" id="dataAgenda" style="max-width: 180px;" />
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgendamento" id="btnNovoAgendamento"><i class="bi bi-plus-lg"></i> Novo agendamento</button>
+    </div>
+</div>
+<div id="alertAgendamentos" class="alert d-none mb-3" role="alert"></div>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h6 class="text-muted mb-3">Agenda do dia</h6>
+        <div id="listaAgendaDia">Carregando...</div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAgendamento" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Novo agendamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formAgendamento">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="agendamentoClienteId" class="form-label">Cliente *</label>
+                        <select class="form-select" id="agendamentoClienteId" name="clienteId" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="agendamentoServicoId" class="form-label">Serviço *</label>
+                        <select class="form-select" id="agendamentoServicoId" name="servicoId" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="agendamentoData" class="form-label">Data e hora *</label>
+                        <input type="datetime-local" class="form-control" id="agendamentoData" name="dataHoraInicio" required />
+                    </div>
+                    <div id="alertFormAgendamento" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarAgendamento">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    var hoje = new Date();
+    $('#dataAgenda').val(hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0'));
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertAgendamentos');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    function loadAgendaDia() {
+        var data = $('#dataAgenda').val() || new Date().toISOString().slice(0, 10);
+        site.apiGet('/agenda/dia?data=' + encodeURIComponent(data))
+            .done(function(data) {
+                var el = $('#listaAgendaDia');
+                if (!data || data.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhum agendamento neste dia.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                data.forEach(function(a) {
+                    var inicio = a.dataHoraInicio ? new Date(a.dataHoraInicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    var fim = a.dataHoraFim ? new Date(a.dataHoraFim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                        '<div><strong>' + (a.clienteNome || '-') + '</strong> — ' + (a.servicoNome || '-') + ' <span class="text-muted">' + inicio + ' - ' + fim + '</span></div>' +
+                        '<span class="badge bg-' + (a.status === 'Confirmado' ? 'success' : a.status === 'Cancelado' ? 'secondary' : 'warning') + '">' + (a.status || '') + '</span></div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaAgendaDia').html('<p class="text-danger mb-0">Erro ao carregar agenda.</p>'); });
+    }
+
+    function loadSelects() {
+        site.apiGet('/clientes').done(function(data) {
+            var $sel = $('#agendamentoClienteId');
+            $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(c) { return '<option value="' + c.id + '">' + (c.nome || '') + '</option>'; }).join(''));
+        });
+        site.apiGet('/servicos').done(function(data) {
+            var $sel = $('#agendamentoServicoId');
+            $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(s) { return '<option value="' + s.id + '">' + (s.nome || '') + ' (' + (s.duracaoMinutos || 0) + ' min)</option>'; }).join(''));
+        });
+    }
+
+    $('#dataAgenda').on('change', loadAgendaDia);
+
+    $('#btnNovoAgendamento').on('click', function() {
+        loadSelects();
+        var d = $('#dataAgenda').val();
+        var dt = d ? d + 'T09:00:00' : '';
+        $('#agendamentoData').val(dt);
+    });
+
+    $('#formAgendamento').on('submit', function(e) {
+        e.preventDefault();
+        var clienteId = $('#agendamentoClienteId').val();
+        var servicoId = $('#agendamentoServicoId').val();
+        var dataHora = $('#agendamentoData').val();
+        if (!clienteId || !servicoId || !dataHora) return;
+        var dataHoraInicio = new Date(dataHora).toISOString();
+        var payload = { clienteId: clienteId, servicoId: servicoId, dataHoraInicio: dataHoraInicio, origem: 'Manual' };
+        var $alert = $('#alertFormAgendamento').addClass('d-none').empty();
+        $('#btnSalvarAgendamento').prop('disabled', true);
+        site.apiPost('/agendamentos', payload)
+            .done(function() {
+                $('#modalAgendamento').modal('hide');
+                loadAgendaDia();
+                showAlert('Agendamento criado.', false);
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao criar agendamento.';
+                $alert.text(msg).removeClass('d-none');
+            })
+            .always(function() { $('#btnSalvarAgendamento').prop('disabled', false); });
+    });
+
+    loadAgendaDia();
+});
+</script>
+}

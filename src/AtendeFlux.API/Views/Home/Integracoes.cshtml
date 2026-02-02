@@ -1,0 +1,284 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Integrações</h1>
+</div>
+<div id="alertIntegracoes" class="alert d-none mb-3" role="alert"></div>
+
+<ul class="nav nav-tabs mb-3" id="tabIntegracoes" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-calendario" data-bs-toggle="tab" data-bs-target="#painel-calendario" type="button" role="tab">Calendário (Google / Outlook)</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-prontuario" data-bs-toggle="tab" data-bs-target="#painel-prontuario" type="button" role="tab">Prontuário</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-contabilidade" data-bs-toggle="tab" data-bs-target="#painel-contabilidade" type="button" role="tab">Contabilidade</button>
+    </li>
+</ul>
+
+<div class="tab-content" id="painelIntegracoes">
+    <!-- Calendário -->
+    <div class="tab-pane fade show active" id="painel-calendario" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Google Calendar e Outlook</h6>
+                <p class="small text-muted">Conecte sua agenda ao Google ou Microsoft para sincronizar eventos e evitar conflitos.</p>
+                <div id="listaCalendario">Carregando...</div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm me-2" id="btnConectarGoogle"><i class="bi bi-google"></i> Conectar Google</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnConectarOutlook"><i class="bi bi-microsoft"></i> Conectar Outlook</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prontuário -->
+    <div class="tab-pane fade" id="painel-prontuario" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Sistemas de prontuário</h6>
+                <p class="small text-muted">Integre com Plexus, iClinic ou outros para vincular pacientes e prontuários.</p>
+                <div id="listaProntuario">Carregando...</div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalProntuario"><i class="bi bi-plus-lg"></i> Adicionar integração</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contabilidade -->
+    <div class="tab-pane fade" id="painel-contabilidade" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Contabilidade e fiscal</h6>
+                <p class="small text-muted">Conecte ContaAzul, Omie ou Bling para enviar lançamentos financeiros.</p>
+                <div id="listaContabilidade">Carregando...</div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalContabilidade"><i class="bi bi-plus-lg"></i> Adicionar integração</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Prontuário -->
+<div class="modal fade" id="modalProntuario" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Integração Prontuário</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formProntuario">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Sistema</label>
+                        <select class="form-select" name="provedor" id="prontuarioProvedor">
+                            <option value="0">Plexus</option>
+                            <option value="1">iClinic</option>
+                            <option value="2">Doctoralia</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">URL da API (opcional)</label>
+                        <input type="url" class="form-control" name="apiUrl" id="prontuarioApiUrl" placeholder="https://..." />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Chave API</label>
+                        <input type="password" class="form-control" name="apiKey" id="prontuarioApiKey" placeholder="Sua chave" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tenant / Identificador (opcional)</label>
+                        <input type="text" class="form-control" name="tenantIdOuIdentificador" id="prontuarioTenant" />
+                    </div>
+                    <div id="alertFormProntuario" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Contabilidade -->
+<div class="modal fade" id="modalContabilidade" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Integração Contabilidade</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formContabilidade">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Sistema</label>
+                        <select class="form-select" name="provedor" id="contabilidadeProvedor">
+                            <option value="0">ContaAzul</option>
+                            <option value="1">Omie</option>
+                            <option value="2">Bling</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">URL da API (opcional)</label>
+                        <input type="url" class="form-control" name="apiUrl" id="contabilidadeApiUrl" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Chave API</label>
+                        <input type="password" class="form-control" name="apiKey" id="contabilidadeApiKey" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">App Key / Client ID (Omie etc.)</label>
+                        <input type="text" class="form-control" name="appKeyOuClientId" id="contabilidadeAppKey" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">App Secret</label>
+                        <input type="password" class="form-control" name="appSecret" id="contabilidadeAppSecret" />
+                    </div>
+                    <div id="alertFormContabilidade" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertIntegracoes');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    function loadCalendario() {
+        site.apiGet('/integracoes/calendario')
+            .done(function(data) {
+                var el = $('#listaCalendario');
+                if (!data || data.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhuma integração de calendário. Use os botões abaixo para conectar.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                data.forEach(function(i) {
+                    var badge = i.conectado ? '<span class="badge bg-success">Conectado</span>' : '<span class="badge bg-secondary">Desconectado</span>';
+                    html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                        '<div><strong>' + (i.provedorNome || '') + '</strong>' + (i.emailConta ? ' <span class="text-muted">' + i.emailConta + '</span>' : '') + '</div>' +
+                        '<div>' + badge + (i.ativo && i.conectado ? ' <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-1" data-provedor="' + i.provedor + '" data-action="desativar-calendario">Desconectar</button>' : '') + '</div></div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaCalendario').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    function loadProntuario() {
+        site.apiGet('/integracoes/prontuario')
+            .done(function(data) {
+                var el = $('#listaProntuario');
+                if (!data || data.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhuma integração de prontuário.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                data.forEach(function(i) {
+                    var badge = i.conectado ? '<span class="badge bg-success">Conectado</span>' : '<span class="badge bg-secondary">Não configurado</span>';
+                    html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                        '<strong>' + (i.provedorNome || '') + '</strong>' + badge +
+                        (i.ativo ? ' <button type="button" class="btn btn-link btn-sm text-danger p-0" data-provedor="' + i.provedor + '" data-action="desativar-prontuario">Desativar</button>' : '') + '</div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaProntuario').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    function loadContabilidade() {
+        site.apiGet('/integracoes/contabilidade')
+            .done(function(data) {
+                var el = $('#listaContabilidade');
+                if (!data || data.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhuma integração de contabilidade.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                data.forEach(function(i) {
+                    var badge = i.conectado ? '<span class="badge bg-success">Conectado</span>' : '<span class="badge bg-secondary">Não configurado</span>';
+                    html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                        '<strong>' + (i.provedorNome || '') + '</strong>' + badge +
+                        (i.ativo ? ' <button type="button" class="btn btn-link btn-sm text-danger p-0" data-provedor="' + i.provedor + '" data-action="desativar-contabilidade">Desativar</button>' : '') + '</div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaContabilidade').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    $('#btnConectarGoogle').on('click', function() {
+        var redirectUri = window.location.origin + '/Home/Integracoes';
+        site.apiGet('/integracoes/calendario/oauth/url?provedor=0&redirectUri=' + encodeURIComponent(redirectUri))
+            .done(function(r) { if (r && r.url) window.location.href = r.url; })
+            .fail(function() { showAlert('Erro ao obter URL do Google.', true); });
+    });
+    $('#btnConectarOutlook').on('click', function() {
+        var redirectUri = window.location.origin + '/Home/Integracoes';
+        site.apiGet('/integracoes/calendario/oauth/url?provedor=1&redirectUri=' + encodeURIComponent(redirectUri))
+            .done(function(r) { if (r && r.url) window.location.href = r.url; })
+            .fail(function() { showAlert('Erro ao obter URL do Outlook.', true); });
+    });
+
+    $(document).on('click', '[data-action="desativar-calendario"]', function() {
+        var p = $(this).data('provedor');
+        if (!confirm('Desconectar esta integração?')) return;
+        site.apiDelete('/integracoes/calendario/' + p).done(function() { loadCalendario(); showAlert('Integração desativada.'); }).fail(function() { showAlert('Erro ao desativar.', true); });
+    });
+    $(document).on('click', '[data-action="desativar-prontuario"]', function() {
+        var p = $(this).data('provedor');
+        if (!confirm('Desativar esta integração?')) return;
+        site.apiDelete('/integracoes/prontuario/' + p).done(function() { loadProntuario(); showAlert('Integração desativada.'); }).fail(function() { showAlert('Erro ao desativar.', true); });
+    });
+    $(document).on('click', '[data-action="desativar-contabilidade"]', function() {
+        var p = $(this).data('provedor');
+        if (!confirm('Desativar esta integração?')) return;
+        site.apiDelete('/integracoes/contabilidade/' + p).done(function() { loadContabilidade(); showAlert('Integração desativada.'); }).fail(function() { showAlert('Erro ao desativar.', true); });
+    });
+
+    $('#formProntuario').on('submit', function(e) {
+        e.preventDefault();
+        var payload = { provedor: parseInt($('#prontuarioProvedor').val(), 10), apiUrl: $('#prontuarioApiUrl').val() || null, apiKey: $('#prontuarioApiKey').val() || null, tenantIdOuIdentificador: $('#prontuarioTenant').val() || null };
+        $('#alertFormProntuario').addClass('d-none').empty();
+        site.apiPost('/integracoes/prontuario', payload)
+            .done(function() { $('#modalProntuario').modal('hide'); loadProntuario(); showAlert('Integração salva.'); })
+            .fail(function(xhr) { $('#alertFormProntuario').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao salvar.').removeClass('d-none'); });
+    });
+    $('#formContabilidade').on('submit', function(e) {
+        e.preventDefault();
+        var payload = { provedor: parseInt($('#contabilidadeProvedor').val(), 10), apiUrl: $('#contabilidadeApiUrl').val() || null, apiKey: $('#contabilidadeApiKey').val() || null, appKeyOuClientId: $('#contabilidadeAppKey').val() || null, appSecret: $('#contabilidadeAppSecret').val() || null };
+        $('#alertFormContabilidade').addClass('d-none').empty();
+        site.apiPost('/integracoes/contabilidade', payload)
+            .done(function() { $('#modalContabilidade').modal('hide'); loadContabilidade(); showAlert('Integração salva.'); })
+            .fail(function(xhr) { $('#alertFormContabilidade').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao salvar.').removeClass('d-none'); });
+    });
+
+    loadCalendario();
+    $('#tab-prontuario').on('shown.bs.tab', loadProntuario);
+    $('#tab-contabilidade').on('shown.bs.tab', loadContabilidade);
+
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('code') && urlParams.get('state')) {
+        var state = urlParams.get('state');
+        var code = urlParams.get('code');
+        var redirectUri = window.location.origin + '/Home/Integracoes';
+        site.apiPost('/integracoes/calendario/oauth/callback?state=' + encodeURIComponent(state) + '&code=' + encodeURIComponent(code) + '&redirectUri=' + encodeURIComponent(redirectUri))
+            .done(function() { window.history.replaceState({}, '', window.location.pathname); loadCalendario(); showAlert('Calendário conectado com sucesso.'); })
+            .fail(function() { showAlert('Erro ao concluir conexão do calendário.', true); });
+    }
+});
+</script>
+}

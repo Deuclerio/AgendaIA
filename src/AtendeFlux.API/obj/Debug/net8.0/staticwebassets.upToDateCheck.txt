@@ -1,0 +1,7 @@
+wwwroot\js\push.js
+wwwroot\js\site.js
+wwwroot\sw.js
+wwwroot\templates\consentimento-whatsapp.html
+wwwroot\templates\lgpd.html
+wwwroot\templates\politica-privacidade.html
+wwwroot\templates\termos-de-uso.html

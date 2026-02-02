@@ -1,0 +1,54 @@
+# AtendeFlux - API .NET 8.0 + MariaDB + Redis
+# Ao subir, a API aplica migrations automaticamente (Program.cs).
+# Local: use appsettings.json (localhost). Docker: connection strings via env abaixo.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # Sobrescreve appsettings quando rodando no Docker (MariaDB e Redis pelos nomes do serviço)
+      ConnectionStrings__DefaultConnection: "Server=mariadb;Port=3306;Database=atendeflux;User=atendeflux;Password=${MARIADB_PASSWORD:-atendeflux};"
+      ConnectionStrings__Redis: "redis:6379"
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  mariadb:
+    image: mariadb:11.2
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root}
+      MARIADB_DATABASE: atendeflux
+      MARIADB_USER: atendeflux
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-atendeflux}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  mariadb_data:
+  redis_data:

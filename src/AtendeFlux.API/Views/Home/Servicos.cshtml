@@ -1,0 +1,117 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Serviços</h1>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalServico" id="btnNovoServico"><i class="bi bi-plus-lg"></i> Novo serviço</button>
+</div>
+<div id="alertServicos" class="alert d-none mb-3" role="alert"></div>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Duração</th>
+                        <th>Valor</th>
+                        <th width="100"></th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyServicos">
+                    <tr><td colspan="4" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalServico" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalServicoTitle">Novo serviço</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formServico">
+                <div class="modal-body">
+                    <input type="hidden" id="servicoId" name="id" />
+                    <div class="mb-3">
+                        <label for="servicoNome" class="form-label">Nome *</label>
+                        <input type="text" class="form-control" id="servicoNome" name="nome" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="servicoDuracao" class="form-label">Duração (minutos) *</label>
+                        <input type="number" class="form-control" id="servicoDuracao" name="duracaoMinutos" min="1" required value="30" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="servicoValor" class="form-label">Valor (R$) *</label>
+                        <input type="number" class="form-control" id="servicoValor" name="valor" min="0" step="0.01" required value="0" />
+                    </div>
+                    <div id="alertFormServico" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarServico">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+    function showAlert(msg, isError) {
+        var a = $('#alertServicos');
+        a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+    function loadServicos() {
+        site.apiGet('/servicos').done(function(data) {
+            var tbody = $('#tbodyServicos');
+            if (!data || data.length === 0) {
+                tbody.html('<tr><td colspan="4" class="text-center text-muted">Nenhum serviço cadastrado.</td></tr>');
+                return;
+            }
+            tbody.html(data.map(function(s) {
+                return '<tr><td>' + (s.nome || '') + '</td><td>' + (s.duracaoMinutos || 0) + ' min</td><td>R$ ' + (typeof s.valor === 'number' ? s.valor.toFixed(2) : s.valor) + '</td><td><button type="button" class="btn btn-sm btn-outline-primary editar-servico" data-id="' + s.id + '">Editar</button></td></tr>';
+            }).join(''));
+        }).fail(function() { $('#tbodyServicos').html('<tr><td colspan="4" class="text-center text-danger">Erro ao carregar serviços.</td></tr>'); });
+    }
+    $('#btnNovoServico').on('click', function() {
+        $('#modalServicoTitle').text('Novo serviço');
+        $('#formServico')[0].reset();
+        $('#servicoDuracao').val(30);
+        $('#servicoValor').val(0);
+        $('#servicoId').val('');
+    });
+    $('#tbodyServicos').on('click', '.editar-servico', function() {
+        var id = $(this).data('id');
+        site.apiGet('/servicos/' + id).done(function(s) {
+            $('#modalServicoTitle').text('Editar serviço');
+            $('#servicoId').val(s.id);
+            $('#servicoNome').val(s.nome);
+            $('#servicoDuracao').val(s.duracaoMinutos);
+            $('#servicoValor').val(s.valor);
+            $('#modalServico').modal('show');
+        });
+    });
+    $('#formServico').on('submit', function(e) {
+        e.preventDefault();
+        var id = $('#servicoId').val();
+        var payload = { nome: $('#servicoNome').val(), duracaoMinutos: parseInt($('#servicoDuracao').val(), 10) || 30, valor: parseFloat($('#servicoValor').val().replace(',', '.')) || 0 };
+        var alertEl = $('#alertFormServico').addClass('d-none').empty();
+        $('#btnSalvarServico').prop('disabled', true);
+        var req = id ? site.apiPut('/servicos/' + id, payload) : site.apiPost('/servicos', payload);
+        req.done(function() {
+            $('#modalServico').modal('hide');
+            loadServicos();
+            showAlert(id ? 'Serviço atualizado.' : 'Serviço cadastrado.', false);
+        }).fail(function(xhr) {
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao salvar.';
+            alertEl.text(msg).removeClass('d-none');
+        }).always(function() { $('#btnSalvarServico').prop('disabled', false); });
+    });
+    loadServicos();
+});
+</script>
+}

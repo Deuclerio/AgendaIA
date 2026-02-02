@@ -1,0 +1,30 @@
+@model AtendeFlux.API.DocumentoViewModel
+@{
+    Layout = "_Layout";
+}
+@section Styles {
+<style>
+    .documento-juridico { max-width: 800px; margin: 0 auto; line-height: 1.6; color: #333; }
+    .documento-juridico .versao { color: #666; font-size: 0.9rem; }
+    .documento-juridico h1 { font-size: 1.5rem; border-bottom: 1px solid #ddd; padding-bottom: 0.5rem; }
+    .documento-juridico h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+    .documento-juridico p { margin: 0.75rem 0; }
+    .documento-juridico ul { margin: 0.5rem 0; padding-left: 1.5rem; }
+    .documento-juridico a { color: #0d6efd; }
+</style>
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4">@Model.Titulo</h2>
+        @if (!string.IsNullOrEmpty(Model.Versao))
+        {
+            <span class="badge bg-secondary">Versão @Model.Versao</span>
+        }
+    </div>
+    <div class="documento-juridico">
+        @Html.Raw(Model.ConteudoHtml)
+    </div>
+    <div class="mt-4 p-3 bg-light rounded">
+        <p class="mb-0 small text-muted">Para registrar seu consentimento (opt-in) via API, utilize o endpoint <code>POST /api/juridico/whatsapp/consentimento</code> com EmpresaId, Telefone e VersaoTermo.</p>
+    </div>
+</div>

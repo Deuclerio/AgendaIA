@@ -1,0 +1,152 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Relatórios</h1>
+    <div class="d-flex gap-2 align-items-center">
+        <label class="mb-0 small text-muted">De</label>
+        <input type="date" class="form-control form-control-sm" id="dataInicio" style="max-width: 150px;" />
+        <label class="mb-0 small text-muted">Até</label>
+        <input type="date" class="form-control form-control-sm" id="dataFim" style="max-width: 150px;" />
+        <button type="button" class="btn btn-primary btn-sm" id="btnAplicarFiltro">Aplicar</button>
+    </div>
+</div>
+<div id="alertRelatorios" class="alert d-none mb-3" role="alert"></div>
+
+<ul class="nav nav-tabs mb-3" id="tabRelatorios" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-receita" data-bs-toggle="tab" data-bs-target="#painel-receita" type="button" role="tab">Receita</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-faltas" data-bs-toggle="tab" data-bs-target="#painel-faltas" type="button" role="tab">Faltas</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-cancelamentos" data-bs-toggle="tab" data-bs-target="#painel-cancelamentos" type="button" role="tab">Cancelamentos</button>
+    </li>
+</ul>
+
+<div class="tab-content" id="painelRelatorios">
+    <div class="tab-pane fade show active" id="painel-receita" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Receita no período</h6>
+                <p class="mb-2"><strong>Total:</strong> <span id="receitaTotal">-</span></p>
+                <p class="mb-2"><strong>Atendimentos:</strong> <span id="receitaAtendimentos">-</span></p>
+                <div id="listaReceitaPorDia">Selecione o período e clique em Aplicar.</div>
+            </div>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="painel-faltas" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Faltas no período</h6>
+                <p class="mb-2"><strong>Total de faltas:</strong> <span id="faltasTotal">-</span></p>
+                <div id="listaFaltas">Selecione o período e clique em Aplicar.</div>
+            </div>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="painel-cancelamentos" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Cancelamentos no período</h6>
+                <p class="mb-2"><strong>Total de cancelamentos:</strong> <span id="cancelamentosTotal">-</span></p>
+                <div id="listaCancelamentos">Selecione o período e clique em Aplicar.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    var hoje = new Date();
+    var primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    $('#dataInicio').val(primeiroDia.toISOString().slice(0, 10));
+    $('#dataFim').val(hoje.toISOString().slice(0, 10));
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertRelatorios');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    function params() {
+        return 'dataInicio=' + encodeURIComponent($('#dataInicio').val()) + '&dataFim=' + encodeURIComponent($('#dataFim').val());
+    }
+
+    function loadReceita() {
+        site.apiGet('/relatorios/receita?' + params())
+            .done(function(d) {
+                if (!d) return;
+                $('#receitaTotal').text(typeof d.receitaTotal === 'number' ? 'R$ ' + d.receitaTotal.toFixed(2).replace('.', ',') : '-');
+                $('#receitaAtendimentos').text(d.totalAtendimentos != null ? d.totalAtendimentos : '-');
+                var el = $('#listaReceitaPorDia');
+                if (!d.porDia || d.porDia.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhum dado no período.</p>');
+                    return;
+                }
+                var html = '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Data</th><th>Valor</th><th>Qtd</th></tr></thead><tbody>';
+                d.porDia.forEach(function(row) {
+                    var dataStr = row.data ? new Date(row.data).toLocaleDateString('pt-BR') : '-';
+                    var valorStr = typeof row.valor === 'number' ? 'R$ ' + row.valor.toFixed(2).replace('.', ',') : '-';
+                    html += '<tr><td>' + dataStr + '</td><td>' + valorStr + '</td><td>' + (row.quantidade != null ? row.quantidade : '-') + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaReceitaPorDia').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    function loadFaltas() {
+        site.apiGet('/relatorios/faltas?' + params())
+            .done(function(d) {
+                if (!d) return;
+                $('#faltasTotal').text(d.totalFaltas != null ? d.totalFaltas : '-');
+                var el = $('#listaFaltas');
+                if (!d.itens || d.itens.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhuma falta no período.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                d.itens.forEach(function(i) {
+                    var dataStr = i.dataHora ? new Date(i.dataHora).toLocaleString('pt-BR') : '-';
+                    html += '<div class="list-group-item">' + (i.clienteNome || '-') + ' — ' + (i.servicoNome || '-') + ' <span class="text-muted small">' + dataStr + '</span></div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaFaltas').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    function loadCancelamentos() {
+        site.apiGet('/relatorios/cancelamentos?' + params())
+            .done(function(d) {
+                if (!d) return;
+                $('#cancelamentosTotal').text(d.totalCancelamentos != null ? d.totalCancelamentos : '-');
+                var el = $('#listaCancelamentos');
+                if (!d.itens || d.itens.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhum cancelamento no período.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                d.itens.forEach(function(i) {
+                    var dataStr = i.dataHora ? new Date(i.dataHora).toLocaleString('pt-BR') : '-';
+                    html += '<div class="list-group-item">' + (i.clienteNome || '-') + ' — ' + (i.servicoNome || '-') + ' <span class="text-muted small">' + dataStr + '</span></div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaCancelamentos').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    $('#btnAplicarFiltro').on('click', function() {
+        loadReceita();
+        loadFaltas();
+        loadCancelamentos();
+    });
+
+    loadReceita();
+    $('#tab-faltas').on('shown.bs.tab', loadFaltas);
+    $('#tab-cancelamentos').on('shown.bs.tab', loadCancelamentos);
+});
+</script>
+}

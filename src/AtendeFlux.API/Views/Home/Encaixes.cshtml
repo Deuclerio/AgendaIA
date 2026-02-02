@@ -1,0 +1,124 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Encaixes</h1>
+    <div class="d-flex gap-2 align-items-center">
+        <input type="date" class="form-control" id="dataEncaixe" style="max-width: 180px;" />
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalEntrarFila" id="btnEntrarFila"><i class="bi bi-plus-lg"></i> Entrar na fila</button>
+    </div>
+</div>
+<div id="alertEncaixes" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h6 class="text-muted mb-3">Horários disponíveis para encaixe</h6>
+        <p class="small text-muted">Buracos na agenda onde é possível agendar um encaixe. Selecione a data e clique em "Entrar na fila" para colocar um cliente na fila de espera.</p>
+        <div id="listaEncaixesDisponiveis">Carregando...</div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEntrarFila" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Entrar na fila de encaixe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEntrarFila">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="encaixeClienteId" class="form-label">Cliente *</label>
+                        <select class="form-select" id="encaixeClienteId" name="clienteId" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="encaixeServicoId" class="form-label">Serviço *</label>
+                        <select class="form-select" id="encaixeServicoId" name="servicoId" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="encaixePrioridade" class="form-label">Prioridade (0 = normal)</label>
+                        <input type="number" class="form-control" id="encaixePrioridade" name="prioridade" value="0" min="0" />
+                    </div>
+                    <div id="alertFormEncaixe" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Entrar na fila</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    var hoje = new Date();
+    $('#dataEncaixe').val(hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0'));
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertEncaixes');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    function loadDisponiveis() {
+        var data = $('#dataEncaixe').val() || '';
+        var url = '/encaixes/disponiveis' + (data ? '?data=' + encodeURIComponent(data) : '');
+        site.apiGet(url)
+            .done(function(data) {
+                var el = $('#listaEncaixesDisponiveis');
+                if (!data || data.length === 0) {
+                    el.html('<p class="text-muted mb-0">Nenhum horário disponível para encaixe nesta data.</p>');
+                    return;
+                }
+                var html = '<div class="list-group list-group-flush">';
+                data.forEach(function(e) {
+                    var inicio = e.dataHoraInicio ? new Date(e.dataHoraInicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '-';
+                    var fim = e.dataHoraFim ? new Date(e.dataHoraFim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '-';
+                    html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                        '<div><strong>' + (e.servicoNome || '-') + '</strong> <span class="text-muted">' + inicio + ' - ' + fim + '</span> (' + (e.duracaoMinutos || 0) + ' min)</div></div>';
+                });
+                html += '</div>';
+                el.html(html);
+            })
+            .fail(function() { $('#listaEncaixesDisponiveis').html('<p class="text-danger mb-0">Erro ao carregar.</p>'); });
+    }
+
+    function loadSelects() {
+        site.apiGet('/clientes').done(function(data) {
+            var $sel = $('#encaixeClienteId');
+            $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(c) { return '<option value="' + c.id + '">' + (c.nome || '') + '</option>'; }).join(''));
+        });
+        site.apiGet('/servicos').done(function(data) {
+            var $sel = $('#encaixeServicoId');
+            $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(s) { return '<option value="' + s.id + '">' + (s.nome || '') + '</option>'; }).join(''));
+        });
+    }
+
+    $('#dataEncaixe').on('change', loadDisponiveis);
+    $('#btnEntrarFila').on('click', loadSelects);
+
+    $('#formEntrarFila').on('submit', function(e) {
+        e.preventDefault();
+        var clienteId = $('#encaixeClienteId').val();
+        var servicoId = $('#encaixeServicoId').val();
+        var prioridade = parseInt($('#encaixePrioridade').val(), 10) || 0;
+        if (!clienteId || !servicoId) return;
+        var payload = { clienteId: clienteId, servicoId: servicoId, prioridade: prioridade };
+        $('#alertFormEncaixe').addClass('d-none').empty();
+        site.apiPost('/encaixes/entrar', payload)
+            .done(function() {
+                $('#modalEntrarFila').modal('hide');
+                showAlert('Cliente adicionado à fila de encaixe.');
+                loadDisponiveis();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao entrar na fila.';
+                $('#alertFormEncaixe').text(msg).removeClass('d-none');
+            });
+    });
+
+    loadDisponiveis();
+});
+</script>
+}

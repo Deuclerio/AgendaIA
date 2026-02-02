@@ -1,0 +1,64 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Dashboard</h1>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Agenda do dia</h6>
+                <p class="mb-0"><a href="@Url.Action("Agendamentos", "Home")" class="btn btn-outline-primary btn-sm">Ver agenda</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Clientes</h6>
+                <p class="mb-0"><a href="@Url.Action("Clientes", "Home")" class="btn btn-outline-primary btn-sm">Gerenciar clientes</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Serviços</h6>
+                <p class="mb-0"><a href="@Url.Action("Servicos", "Home")" class="btn btn-outline-primary btn-sm">Gerenciar serviços</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mt-1">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Financeiro</h6>
+                <p class="mb-0"><a href="@Url.Action("Financeiro", "Home")" class="btn btn-outline-primary btn-sm">Ver financeiro</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Relatórios</h6>
+                <p class="mb-0"><a href="@Url.Action("Relatorios", "Home")" class="btn btn-outline-primary btn-sm">Ver relatórios</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Encaixes</h6>
+                <p class="mb-0"><a href="@Url.Action("Encaixes", "Home")" class="btn btn-outline-primary btn-sm">Fila de encaixe</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+});
+</script>
+}

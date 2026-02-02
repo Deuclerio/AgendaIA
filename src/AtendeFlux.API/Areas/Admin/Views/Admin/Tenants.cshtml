@@ -1,0 +1,116 @@
+@{
+    ViewData["Title"] = "Tenants";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Tenants e Clientes</h1>
+</div>
+<div id="alertTenants" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="mb-0">Empresas (tenants)</h6></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CNPJ</th>
+                        <th>Plano</th>
+                        <th class="text-center">Usuários</th>
+                        <th class="text-center">Clientes</th>
+                        <th class="text-center">Agendamentos</th>
+                        <th class="text-end">Receita mês</th>
+                        <th class="text-end">Pendente</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="listaEmpresas"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm d-none" id="cardClientes">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Clientes da empresa: <span id="nomeEmpresaSelecionada"></span></h6>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnFecharClientes">Fechar</button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Telefone</th>
+                        <th class="text-center">Agendamentos</th>
+                        <th class="text-end">Faturado</th>
+                        <th class="text-end">Pendente</th>
+                    </tr>
+                </thead>
+                <tbody id="listaClientes"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    function fmt(v) { return typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : '-'; }
+    function carregarEmpresas() {
+        site.apiGet('/admin/empresas')
+            .done(function(list) {
+                var t = $('#listaEmpresas'); t.empty();
+                if (!list || list.length === 0) { t.append('<tr><td colspan="9" class="text-muted">Nenhuma empresa</td></tr>'); return; }
+                list.forEach(function(e) {
+                    t.append('<tr>' +
+                        '<td>' + (e.nome || '-') + '</td>' +
+                        '<td>' + (e.cnpj || '-') + '</td>' +
+                        '<td>' + (e.plano || '-') + (e.bloqueadoPorPagamento ? ' <span class="badge bg-danger">Bloqueada</span>' : '') + '</td>' +
+                        '<td class="text-center">' + (e.totalUsuarios != null ? e.totalUsuarios : '-') + '</td>' +
+                        '<td class="text-center">' + (e.totalClientes != null ? e.totalClientes : '-') + '</td>' +
+                        '<td class="text-center">' + (e.totalAgendamentos != null ? e.totalAgendamentos : '-') + '</td>' +
+                        '<td class="text-end">' + fmt(e.receitaMes) + '</td>' +
+                        '<td class="text-end">' + fmt(e.receitaPendente) + '</td>' +
+                        '<td><button type="button" class="btn btn-sm btn-outline-primary btnClientes" data-id="' + e.id + '" data-nome="' + (e.nome || '').replace(/"/g, '&quot;') + '">Ver clientes</button></td>' +
+                        '</tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+                else $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar empresas.').show();
+            });
+    }
+    carregarEmpresas();
+
+    $(document).on('click', '.btnClientes', function() {
+        var id = $(this).data('id'); var nome = $(this).data('nome');
+        $('#nomeEmpresaSelecionada').text(nome);
+        site.apiGet('/admin/empresas/' + id + '/clientes')
+            .done(function(list) {
+                var t = $('#listaClientes'); t.empty();
+                if (!list || list.length === 0) { t.append('<tr><td colspan="6" class="text-muted">Nenhum cliente</td></tr>'); }
+                else {
+                    list.forEach(function(c) {
+                        t.append('<tr>' +
+                            '<td>' + (c.nome || '-') + '</td>' +
+                            '<td>' + (c.email || '-') + '</td>' +
+                            '<td>' + (c.telefone || '-') + '</td>' +
+                            '<td class="text-center">' + (c.totalAgendamentos != null ? c.totalAgendamentos : '-') + '</td>' +
+                            '<td class="text-end">' + fmt(c.totalFaturado) + '</td>' +
+                            '<td class="text-end">' + fmt(c.totalPendente) + '</td>' +
+                            '</tr>');
+                    });
+                }
+                $('#cardClientes').removeClass('d-none');
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+                else $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar clientes.').show();
+            });
+    });
+    $('#btnFecharClientes').on('click', function() { $('#cardClientes').addClass('d-none'); });
+});
+</script>
+}

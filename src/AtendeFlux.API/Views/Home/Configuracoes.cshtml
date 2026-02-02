@@ -1,0 +1,95 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Configurações</h1>
+</div>
+<div id="alertConfig" class="alert d-none mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-key me-2"></i>Trocar senha</h6>
+            </div>
+            <div class="card-body">
+                <form id="formTrocaSenha">
+                    <div class="mb-3">
+                        <label for="senhaAtual" class="form-label">Senha atual</label>
+                        <input type="password" class="form-control" id="senhaAtual" name="senhaAtual" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="novaSenha" class="form-label">Nova senha</label>
+                        <input type="password" class="form-control" id="novaSenha" name="novaSenha" required minlength="6" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="novaSenhaConfirma" class="form-label">Confirmar nova senha</label>
+                        <input type="password" class="form-control" id="novaSenhaConfirma" name="novaSenhaConfirma" required minlength="6" />
+                    </div>
+                    <div id="alertTrocaSenha" class="alert alert-danger d-none mb-2"></div>
+                    <button type="submit" class="btn btn-primary">Alterar senha</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-bell me-2"></i>Notificações push</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Ative notificações no navegador para receber lembretes de agendamentos.</p>
+                <button type="button" class="btn btn-outline-primary" id="btnPushNotify">
+                    <i class="bi bi-bell"></i> Ativar notificações
+                </button>
+                <p class="small text-muted mt-2 mb-0" id="statusPush">Verifique se o navegador permite notificações.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertConfig');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    $('#formTrocaSenha').on('submit', function(e) {
+        e.preventDefault();
+        var nova = $('#novaSenha').val();
+        var confirma = $('#novaSenhaConfirma').val();
+        if (nova !== confirma) {
+            $('#alertTrocaSenha').text('A nova senha e a confirmação não conferem.').removeClass('d-none');
+            return;
+        }
+        $('#alertTrocaSenha').addClass('d-none').empty();
+        site.apiPost('/auth/troca-senha', { senhaAtual: $('#senhaAtual').val(), novaSenha: nova })
+            .done(function() {
+                showAlert('Senha alterada com sucesso.');
+                $('#formTrocaSenha')[0].reset();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao alterar senha.';
+                $('#alertTrocaSenha').text(msg).removeClass('d-none');
+            });
+    });
+
+    if (typeof pushNotifications !== 'undefined' && pushNotifications.isSupported()) {
+        $('#btnPushNotify').on('click', function(e) {
+            e.preventDefault();
+            pushNotifications.requestPermissionAndSubscribe()
+                .then(function() {
+                    $('#statusPush').text('Notificações ativadas com sucesso.');
+                })
+                .catch(function(err) {
+                    $('#statusPush').text('Não foi possível ativar: ' + (err.message || err)).addClass('text-danger');
+                });
+        });
+    } else {
+        $('#btnPushNotify').prop('disabled', true);
+        $('#statusPush').text('Notificações push não são suportadas neste navegador.');
+    }
+});
+</script>
+}

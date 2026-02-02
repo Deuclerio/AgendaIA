@@ -1,0 +1,127 @@
+@{
+    ViewData["Title"] = "Parametrização";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Parametrização do sistema</h1>
+</div>
+<div id="alertParam" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="bi bi-envelope me-1"></i> Configuração de e-mail (SMTP)</h6></div>
+    <div class="card-body">
+        <p class="text-muted small">Host, porta, usuário e senha para envio de e-mails (ex.: reset de senha).</p>
+        <form id="formEmail">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label small">Host</label>
+                    <input type="text" class="form-control form-control-sm" id="emailHost" name="host" placeholder="smtp.exemplo.com" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Porta</label>
+                    <input type="number" class="form-control form-control-sm" id="emailPorta" name="porta" value="25" placeholder="25" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">SSL</label>
+                    <select class="form-select form-select-sm" id="emailUsarSsl" name="usarSsl">
+                        <option value="false">Não</option>
+                        <option value="true">Sim</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Usuário</label>
+                    <input type="text" class="form-control form-control-sm" id="emailUsuario" name="usuario" placeholder="user@exemplo.com" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Senha</label>
+                    <input type="password" class="form-control form-control-sm" id="emailSenha" name="senha" placeholder="••••••••" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Remetente (nome)</label>
+                    <input type="text" class="form-control form-control-sm" id="emailRemetenteNome" name="remetenteNome" placeholder="AtendeFlux" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Remetente (e-mail)</label>
+                    <input type="email" class="form-control form-control-sm" id="emailRemetenteEmail" name="remetenteEmail" placeholder="noreply@atendaflux.com" />
+                </div>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary btn-sm">Salvar configuração de e-mail</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="bi bi-gear me-1"></i> Outras configurações</h6></div>
+    <div class="card-body">
+        <p class="text-muted small">Chaves e valores gerais do sistema (ex.: integrações, URLs).</p>
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead><tr><th>Chave</th><th>Valor</th></tr></thead>
+                <tbody id="listaConfig"></tbody>
+            </table>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnRecarregarConfig">Recarregar</button>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    function showMsg(ok, text) {
+        var a = $('#alertParam'); a.removeClass('d-none alert-danger alert-success').addClass(ok ? 'alert-success' : 'alert-danger').text(text);
+    }
+    function carregarEmail() {
+        site.apiGet('/admin/configuracoes/email')
+            .done(function(d) {
+                if (!d) return;
+                $('#emailHost').val(d.host || '');
+                $('#emailPorta').val(d.porta != null ? d.porta : 25);
+                $('#emailUsarSsl').val(d.usarSsl ? 'true' : 'false');
+                $('#emailUsuario').val(d.usuario || '');
+                $('#emailSenha').val(d.senha || '');
+                $('#emailRemetenteNome').val(d.remetenteNome || '');
+                $('#emailRemetenteEmail').val(d.remetenteEmail || '');
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+            });
+    }
+    function carregarConfig() {
+        site.apiGet('/admin/configuracoes')
+            .done(function(d) {
+                var t = $('#listaConfig'); t.empty();
+                if (!d || !d.itens || d.itens.length === 0) { t.append('<tr><td colspan="2" class="text-muted">Nenhuma chave</td></tr>'); return; }
+                d.itens.forEach(function(i) {
+                    t.append('<tr><td><code>' + (i.chave || '') + '</code></td><td>' + (i.valor != null ? i.valor : '') + '</td></tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+            });
+    }
+    carregarEmail();
+    carregarConfig();
+
+    $('#formEmail').on('submit', function(e) {
+        e.preventDefault();
+        var payload = {
+            host: $('#emailHost').val() || '',
+            porta: parseInt($('#emailPorta').val(), 10) || 25,
+            usarSsl: $('#emailUsarSsl').val() === 'true',
+            usuario: $('#emailUsuario').val() || null,
+            senha: $('#emailSenha').val() || null,
+            remetenteNome: $('#emailRemetenteNome').val() || null,
+            remetenteEmail: $('#emailRemetenteEmail').val() || null
+        };
+        site.apiPut('/admin/configuracoes/email', payload)
+            .done(function() { showMsg(true, 'Configuração de e-mail salva.'); })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+                else showMsg(false, 'Erro ao salvar.');
+            });
+    });
+    $('#btnRecarregarConfig').on('click', function() { carregarConfig(); });
+});
+</script>
+}

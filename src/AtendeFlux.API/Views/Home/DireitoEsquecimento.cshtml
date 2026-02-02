@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Solicitar exclusão de dados (LGPD)";
+}
+<div class="container py-4">
+    <h2 class="h4 mb-4">Solicitar exclusão de dados (Direito ao esquecimento – Art. 18 LGPD)</h2>
+    <p class="text-muted mb-4">Você pode solicitar a exclusão dos seus dados pessoais. Informe e-mail ou telefone e a solicitação será registrada para análise.</p>
+    @if (ViewBag.EmpresaId == null)
+    {
+        <div class="alert alert-info">
+            <strong>Faça login</strong> para enviar a solicitação de exclusão de dados associada à sua empresa. Se você é cliente de um estabelecimento que usa o AtendeFlux, entre em contato diretamente com o estabelecimento para solicitar a exclusão dos seus dados.
+        </div>
+    }
+    <div class="row">
+        <div class="col-md-8 col-lg-6">
+            <form id="formExclusao" class="@(ViewBag.EmpresaId == null ? "d-none" : "")">
+                <input type="hidden" id="empresaId" value="@ViewBag.EmpresaId" />
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-mail</label>
+                    <input type="email" class="form-control" id="email" name="email" placeholder="seu@email.com" />
+                </div>
+                <div class="mb-3">
+                    <label for="telefone" class="form-label">Telefone</label>
+                    <input type="text" class="form-control" id="telefone" name="telefone" placeholder="(00) 00000-0000" />
+                </div>
+                <p class="small text-muted">Informe pelo menos e-mail ou telefone. A solicitação será associada à sua empresa.</p>
+                <button type="submit" class="btn btn-primary">Enviar solicitação</button>
+            </form>
+            <div id="msgExclusao" class="mt-3 alert d-none"></div>
+        </div>
+    </div>
+    <hr class="my-4" />
+    <p class="small text-muted">
+        A solicitação será analisada no prazo estabelecido pela LGPD. Dados necessários para obrigações legais ou contábeis podem ser mantidos de forma anonimizada ou pelo tempo exigido em lei.
+        <a href="/lgpd">Saiba mais sobre LGPD no AtendeFlux</a>.
+    </p>
+</div>
+@section Scripts {
+<script>
+(function() {
+    var form = document.getElementById('formExclusao');
+    var msg = document.getElementById('msgExclusao');
+    if (!form || !msg) return;
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var email = document.getElementById('email').value.trim();
+        var telefone = document.getElementById('telefone').value.trim();
+        if (!email && !telefone) {
+            msg.className = 'mt-3 alert alert-warning';
+            msg.textContent = 'Informe e-mail ou telefone.';
+            msg.classList.remove('d-none');
+            return;
+        }
+        var empresaIdEl = document.getElementById('empresaId');
+        var empresaId = empresaIdEl ? empresaIdEl.value : null;
+        if (!empresaId) {
+            msg.className = 'mt-3 alert alert-warning';
+            msg.textContent = 'Faça login para enviar a solicitação.';
+            msg.classList.remove('d-none');
+            return;
+        }
+        var payload = { empresaId: empresaId, emailSolicitante: email || null, telefoneSolicitante: telefone || null };
+        fetch('/api/juridico/lgpd/solicitar-exclusao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function(r) {
+            if (r.ok) return r.json();
+            throw new Error('Falha ao enviar solicitação.');
+        })
+        .then(function(data) {
+            msg.className = 'mt-3 alert alert-success';
+            msg.textContent = 'Solicitação registrada com sucesso. ID: ' + (data.id || 'N/A') + '. Entraremos em contato.';
+            msg.classList.remove('d-none');
+            form.reset();
+        })
+        .catch(function(err) {
+            msg.className = 'mt-3 alert alert-danger';
+            msg.textContent = err.message || 'Erro ao enviar solicitação. Tente novamente.';
+            msg.classList.remove('d-none');
+        });
+    });
+})();
+</script>
+}

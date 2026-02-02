@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "Financeiro";
+}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Financeiro</h1>
+</div>
+<div id="alertFinanceiro" class="alert d-none mb-3" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted small">Receita do mês</h6>
+                <p class="h4 mb-0" id="totalMes">-</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted small">Receita do dia</h6>
+                <p class="h4 mb-0" id="totalDia">-</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted small">Atendimentos no mês</h6>
+                <p class="h4 mb-0" id="atendimentosMes">-</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted small">Ticket médio (mês)</h6>
+                <p class="h4 mb-0" id="ticketMedioMes">-</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h6 class="text-muted mb-3">Registrar pagamento</h6>
+        <p class="small text-muted">Para registrar pagamento de um agendamento, utilize a <a href="@Url.Action("Agendamentos", "Home")">Agenda</a> e conclua o atendimento, ou use a API: POST /financeiro/registrar-pagamento</p>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+    function fmt(v) { return typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : '-'; }
+    site.apiGet('/financeiro/dashboard')
+        .done(function(d) {
+            if (!d) return;
+            $('#totalMes').text(fmt(d.totalMes));
+            $('#totalDia').text(fmt(d.totalDia));
+            $('#atendimentosMes').text(d.atendimentosRealizadosMes != null ? d.atendimentosRealizadosMes : '-');
+            $('#ticketMedioMes').text(fmt(d.ticketMedioMes));
+        })
+        .fail(function() {
+            $('#totalMes, #totalDia, #atendimentosMes, #ticketMedioMes').text('-');
+        });
+});
+</script>
+}

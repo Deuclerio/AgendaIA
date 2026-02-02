@@ -1,0 +1,17 @@
+**/.dockerignore
+**/.env
+**/.git
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/out
+**/*.user
+**/*.suo
+**/*.cache
+**/node_modules
+**/Dockerfile*
+**/docker-compose*
+**/*.md
+**/.editorconfig
+**/.gitignore

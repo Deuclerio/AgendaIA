@@ -1,0 +1,6 @@
+{
+  "AtendeFlux.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Source\\AtendaIA\\AgendaIA\\src\\AtendeFlux.API",
+  "AtendeFlux.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Source\\AtendaIA\\AgendaIA\\src\\AtendeFlux.Application",
+  "AtendeFlux.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Source\\AtendaIA\\AgendaIA\\src\\AtendeFlux.Domain",
+  "AtendeFlux.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Source\\AtendaIA\\AgendaIA\\src\\AtendeFlux.Infrastructure"
+}
