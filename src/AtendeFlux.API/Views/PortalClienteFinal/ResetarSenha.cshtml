@@ -1,0 +1,86 @@
+@{
+    Layout = "_LayoutClienteFinal";
+    var token = ViewData["Token"];
+    var email = ViewData["Email"];
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-cf">
+            <div class="card-header text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-key me-2"></i>Redefinir Senha</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="alertSucesso" class="alert alert-success d-none"></div>
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+
+                <form id="formResetarSenha">
+                    <input type="hidden" id="token" value="@token">
+                    <input type="hidden" id="email" value="@email">
+                    <div class="mb-3">
+                        <label for="novaSenha" class="form-label">Nova Senha</label>
+                        <input type="password" class="form-control" id="novaSenha" required minlength="6">
+                        <small class="text-muted">Mínimo 6 caracteres</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmarSenha" class="form-label">Confirmar Nova Senha</label>
+                        <input type="password" class="form-control" id="confirmarSenha" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-cf-primary btn-lg" id="btnResetar">
+                            <i class="bi bi-check-lg me-2"></i>Redefinir Senha
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    if (!$('#token').val() || !$('#email').val()) {
+        $('#alertErro').removeClass('d-none').text('Link inválido. Solicite um novo reset de senha.');
+        $('#formResetarSenha').hide();
+        return;
+    }
+
+    $('#formResetarSenha').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnResetar');
+        $('#alertSucesso, #alertErro').addClass('d-none');
+
+        if ($('#novaSenha').val() !== $('#confirmarSenha').val()) {
+            $('#alertErro').removeClass('d-none').text('As senhas não conferem.');
+            return;
+        }
+
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Redefinindo...');
+
+        try {
+            const resp = await fetch(CF_AUTH + '/resetar-senha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: $('#email').val(),
+                    token: $('#token').val(),
+                    novaSenha: $('#novaSenha').val()
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.erro);
+            $('#alertSucesso').removeClass('d-none').html(`
+                ${data.mensagem}<br>
+                <a href="/portal/login" class="alert-link">Clique aqui para fazer login</a>
+            `);
+            $('#formResetarSenha').hide();
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-check-lg me-2"></i>Redefinir Senha');
+        }
+    });
+});
+</script>
+}

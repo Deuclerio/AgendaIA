@@ -1,7 +1,11 @@
 @{
     ViewData["Title"] = "Tenants";
 }
-<div class="d-flex justify-content-between align-items-center mb-4">
+<style>
+    .table-row-tenant { cursor: pointer; }
+    .table-row-tenant:hover { background-color: rgba(0,0,0,.04); }
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h3 mb-0">Tenants e Clientes</h1>
 </div>
 <div id="alertTenants" class="alert d-none mb-3" role="alert"></div>
@@ -21,7 +25,6 @@
                         <th class="text-center">Agendamentos</th>
                         <th class="text-end">Receita mês</th>
                         <th class="text-end">Pendente</th>
-                        <th></th>
                     </tr>
                 </thead>
                 <tbody id="listaEmpresas"></tbody>
@@ -30,8 +33,50 @@
     </div>
 </div>
 
+<!-- Modal detalhe do tenant -->
+<div class="modal fade" id="modalTenantDetalhe" tabindex="-1" aria-labelledby="modalTenantDetalheLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTenantDetalheLabel">Dados do tenant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Nome</dt>
+                    <dd class="col-sm-8" id="modalTenantNome">-</dd>
+                    <dt class="col-sm-4">CNPJ</dt>
+                    <dd class="col-sm-8" id="modalTenantCnpj">-</dd>
+                    <dt class="col-sm-4">Plano</dt>
+                    <dd class="col-sm-8" id="modalTenantPlano">-</dd>
+                    <dt class="col-sm-4">Data de criação</dt>
+                    <dd class="col-sm-8" id="modalTenantDataCriacao">-</dd>
+                    <dt class="col-sm-4">Trial até</dt>
+                    <dd class="col-sm-8" id="modalTenantTrialAte">-</dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8" id="modalTenantStatus">-</dd>
+                    <dt class="col-sm-4">Usuários</dt>
+                    <dd class="col-sm-8" id="modalTenantUsuarios">-</dd>
+                    <dt class="col-sm-4">Clientes</dt>
+                    <dd class="col-sm-8" id="modalTenantClientes">-</dd>
+                    <dt class="col-sm-4">Agendamentos</dt>
+                    <dd class="col-sm-8" id="modalTenantAgendamentos">-</dd>
+                    <dt class="col-sm-4">Receita do mês</dt>
+                    <dd class="col-sm-8" id="modalTenantReceitaMes">-</dd>
+                    <dt class="col-sm-4">Receita pendente</dt>
+                    <dd class="col-sm-8" id="modalTenantReceitaPendente">-</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary btnVerClientesModal" id="btnVerClientesModal">Ver clientes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card border-0 shadow-sm d-none" id="cardClientes">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="mb-0">Clientes da empresa: <span id="nomeEmpresaSelecionada"></span></h6>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnFecharClientes">Fechar</button>
     </div>
@@ -58,13 +103,35 @@
 <script>
 $(function() {
     function fmt(v) { return typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : '-'; }
+    function fmtData(d) {
+        if (!d) return '-';
+        var dt = typeof d === 'string' ? new Date(d) : d;
+        return isNaN(dt.getTime()) ? '-' : dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+    function abrirModalTenant(e) {
+        var nome = e.nome || '-';
+        $('#modalTenantNome').text(nome);
+        $('#modalTenantCnpj').text(e.cnpj || '-');
+        $('#modalTenantPlano').text((e.plano || '-') + (e.bloqueadoPorPagamento ? ' (Bloqueada)' : ''));
+        $('#modalTenantDataCriacao').text(fmtData(e.dataCriacao));
+        $('#modalTenantTrialAte').text(fmtData(e.trialAte));
+        $('#modalTenantStatus').html(e.bloqueadoPorPagamento ? '<span class="badge bg-danger">Bloqueada</span>' : '<span class="badge bg-success">Ativa</span>');
+        $('#modalTenantUsuarios').text(e.totalUsuarios != null ? e.totalUsuarios : '-');
+        $('#modalTenantClientes').text(e.totalClientes != null ? e.totalClientes : '-');
+        $('#modalTenantAgendamentos').text(e.totalAgendamentos != null ? e.totalAgendamentos : '-');
+        $('#modalTenantReceitaMes').text(fmt(e.receitaMes));
+        $('#modalTenantReceitaPendente').text(fmt(e.receitaPendente));
+        $('#modalTenantDetalhe').data('tenantId', e.id).data('tenantNome', nome);
+        new bootstrap.Modal(document.getElementById('modalTenantDetalhe')).show();
+    }
     function carregarEmpresas() {
         site.apiGet('/admin/empresas')
             .done(function(list) {
                 var t = $('#listaEmpresas'); t.empty();
-                if (!list || list.length === 0) { t.append('<tr><td colspan="9" class="text-muted">Nenhuma empresa</td></tr>'); return; }
+                if (!list || list.length === 0) { t.append('<tr><td colspan="8" class="text-muted">Nenhuma empresa</td></tr>'); return; }
                 list.forEach(function(e) {
-                    t.append('<tr>' +
+                    var json = JSON.stringify(e).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                    t.append('<tr class="table-row-tenant" data-empresa="' + json + '" role="button" title="Clique para ver detalhes">' +
                         '<td>' + (e.nome || '-') + '</td>' +
                         '<td>' + (e.cnpj || '-') + '</td>' +
                         '<td>' + (e.plano || '-') + (e.bloqueadoPorPagamento ? ' <span class="badge bg-danger">Bloqueada</span>' : '') + '</td>' +
@@ -73,20 +140,18 @@ $(function() {
                         '<td class="text-center">' + (e.totalAgendamentos != null ? e.totalAgendamentos : '-') + '</td>' +
                         '<td class="text-end">' + fmt(e.receitaMes) + '</td>' +
                         '<td class="text-end">' + fmt(e.receitaPendente) + '</td>' +
-                        '<td><button type="button" class="btn btn-sm btn-outline-primary btnClientes" data-id="' + e.id + '" data-nome="' + (e.nome || '').replace(/"/g, '&quot;') + '">Ver clientes</button></td>' +
                         '</tr>');
                 });
             })
             .fail(function(xhr) {
-                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
-                else $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar empresas.').show();
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+                $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar empresas.').show();
             });
     }
     carregarEmpresas();
 
-    $(document).on('click', '.btnClientes', function() {
-        var id = $(this).data('id'); var nome = $(this).data('nome');
-        $('#nomeEmpresaSelecionada').text(nome);
+    function abrirClientes(id, nome) {
+        $('#nomeEmpresaSelecionada').text(nome || '');
         site.apiGet('/admin/empresas/' + id + '/clientes')
             .done(function(list) {
                 var t = $('#listaClientes'); t.empty();
@@ -106,11 +171,29 @@ $(function() {
                 $('#cardClientes').removeClass('d-none');
             })
             .fail(function(xhr) {
-                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
-                else $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar clientes.').show();
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+                $('#alertTenants').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar clientes.').show();
             });
+    }
+
+    $(document).on('click', '#listaEmpresas tr.table-row-tenant', function() {
+        var raw = $(this).attr('data-empresa');
+        if (!raw) return;
+        try {
+            var e = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            abrirModalTenant(e);
+        } catch (err) { console.error(err); }
     });
+
     $('#btnFecharClientes').on('click', function() { $('#cardClientes').addClass('d-none'); });
+
+    $('#btnVerClientesModal').on('click', function() {
+        var id = $('#modalTenantDetalhe').data('tenantId');
+        var nome = $('#modalTenantDetalhe').data('tenantNome');
+        var modalEl = document.getElementById('modalTenantDetalhe');
+        if (modalEl && bootstrap.Modal.getInstance(modalEl)) bootstrap.Modal.getInstance(modalEl).hide();
+        if (id) abrirClientes(id, nome);
+    });
 });
 </script>
 }

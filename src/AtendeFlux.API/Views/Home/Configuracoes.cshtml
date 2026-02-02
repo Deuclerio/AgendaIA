@@ -29,6 +29,31 @@
             </div>
         </div>
 
+        <div class="card shadow-sm mb-4 d-none" id="cardPromoverAdmin">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Acesso à área Admin do sistema</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Seu usuário ainda não tem permissão de <strong>administrador do sistema</strong>. Para aprovar solicitações de cadastro e acessar o painel Admin, promova seu usuário (apenas em ambiente de desenvolvimento). Depois faça <strong>logout e login</strong> novamente.</p>
+                <button type="button" class="btn btn-outline-primary" id="btnPromoverAdmin">
+                    <i class="bi bi-shield-plus me-1"></i> Promover a Admin do Sistema
+                </button>
+                <span id="msgPromoverAdmin" class="ms-2 small text-muted"></span>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4 d-none" id="cardAdminMigrations">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-database-gear me-2"></i>Migrations (banco de dados)</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Execute migrations pendentes e visualize as que já foram aplicadas no banco.</p>
+                <a href="@Url.Action("Migrations", "Admin", new { area = "Admin" })" class="btn btn-outline-primary" target="_self">
+                    <i class="bi bi-database-gear me-1"></i> Abrir Migrations
+                </a>
+            </div>
+        </div>
+
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-transparent">
                 <h6 class="mb-0"><i class="bi bi-bell me-2"></i>Notificações push</h6>
@@ -49,6 +74,25 @@
 $(function() {
     site.requireAuth();
     site.showUserInfo('#userInfo');
+    if (typeof site !== 'undefined' && site.isAdminSistema && site.isAdminSistema()) {
+        $('#cardAdminMigrations').removeClass('d-none');
+    }
+    if (typeof site !== 'undefined' && site.getEmail && site.getEmail().toLowerCase() === 'admin@atendaflux.com' && !site.isAdminSistema()) {
+        $('#cardPromoverAdmin').removeClass('d-none');
+    }
+    $('#btnPromoverAdmin').on('click', function() {
+        var $btn = $(this); var $msg = $('#msgPromoverAdmin');
+        $msg.text('').empty();
+        $btn.prop('disabled', true);
+        site.apiPost('/api/dev/promover-admin', {})
+            .done(function(data) {
+                $msg.removeClass('text-danger').addClass('text-success').text((data && data.message) || 'Promovido! Faça logout e login novamente.');
+            })
+            .fail(function(xhr) {
+                $msg.removeClass('text-success').addClass('text-danger').text(xhr.status === 404 ? 'Disponível apenas em ambiente de desenvolvimento.' : (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao promover.');
+            })
+            .always(function() { $btn.prop('disabled', false); });
+    });
 
     function showAlert(msg, isError) {
         var $a = $('#alertConfig');

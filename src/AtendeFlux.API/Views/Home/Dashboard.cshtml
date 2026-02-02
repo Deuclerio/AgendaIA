@@ -1,6 +1,11 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">Dashboard</h1>
 </div>
+<div id="alertAdminRequired" class="alert alert-info alert-dismissible fade show d-none mb-3" role="alert">
+    <strong>Área Admin:</strong> Para acessar <strong>Solicitações de cadastro</strong> e o painel do sistema é necessário ser <strong>administrador do sistema</strong> (role AdminSistema).
+    Se você usa <strong>admin@atendaflux.com</strong> em ambiente de desenvolvimento, vá em <a href="@Url.Action("Configuracoes", "Home")" class="alert-link">Configurações</a> e use a opção para promover seu usuário. Depois faça logout e login novamente.
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+</div>
 <div class="row g-3">
     <div class="col-md-4">
         <div class="card border-0 shadow-sm">
@@ -22,7 +27,7 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <h6 class="text-muted">Serviços</h6>
-                <p class="mb-0"><a href="@Url.Action("Servicos", "Home")" class="btn btn-outline-primary btn-sm">Gerenciar serviços</a></p>
+                <p class="mb-0"><a href="@Url.Action("Servicos", "Cliente")" class="btn btn-outline-primary btn-sm">Gerenciar serviços</a></p>
             </div>
         </div>
     </div>
@@ -59,6 +64,11 @@
 $(function() {
     site.requireAuth();
     site.showUserInfo('#userInfo');
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('msg') === 'admin_required') {
+        $('#alertAdminRequired').removeClass('d-none');
+        history.replaceState({}, '', window.location.pathname);
+    }
 });
 </script>
 }

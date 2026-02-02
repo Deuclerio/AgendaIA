@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Serviços pendentes";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Serviços pendentes</h1>
+    <button type="button" class="btn btn-outline-primary btn-sm" id="btnAtualizar"><i class="bi bi-arrow-clockwise"></i> Atualizar</button>
+</div>
+<p class="text-muted small mb-3">Serviços cadastrados pelos tenants aguardando aprovação. Só aparecem no portal e para o cliente final após aprovação.</p>
+<div id="alertServicosPendentes" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white"><h6 class="mb-0">Lista de serviços pendentes</h6></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Empresa</th>
+                        <th>Serviço</th>
+                        <th>Duração</th>
+                        <th>Valor</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="listaServicosPendentes"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    function showAlert(msg, isError) {
+        var a = $('#alertServicosPendentes');
+        a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+    function carregar() {
+        site.apiGet('/admin/servicos/pendentes')
+            .done(function(list) {
+                var t = $('#listaServicosPendentes'); t.empty();
+                if (!list || list.length === 0) {
+                    t.append('<tr><td colspan="5" class="text-muted">Nenhum serviço pendente.</td></tr>');
+                    return;
+                }
+                list.forEach(function(s) {
+                    var valor = typeof s.valor === 'number' ? s.valor.toFixed(2) : (s.valor || '0,00');
+                    var botoes = '<button type="button" class="btn btn-sm btn-success btnAprovar me-1" data-id="' + s.id + '">Aprovar</button>' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger btnRejeitar" data-id="' + s.id + '">Rejeitar</button>';
+                    t.append('<tr>' +
+                        '<td>' + (s.empresaNome || '-') + '</td>' +
+                        '<td>' + (s.nome || '-') + '</td>' +
+                        '<td>' + (s.duracaoMinutos || 0) + ' min</td>' +
+                        '<td>R$ ' + valor + '</td>' +
+                        '<td>' + botoes + '</td>' +
+                        '</tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+                showAlert('Erro ao carregar serviços pendentes.', true);
+            });
+    }
+    carregar();
+    $('#btnAtualizar').on('click', carregar);
+
+    $(document).on('click', '.btnAprovar', function() {
+        var id = $(this).data('id');
+        if (!confirm('Aprovar este serviço? Ele passará a aparecer no portal e para o cliente final.')) return;
+        site.apiPost('/admin/servicos/' + id + '/aprovar', {})
+            .done(function() {
+                showAlert('Serviço aprovado. Agora aparece no portal e para o cliente final.', false);
+                carregar();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao aprovar.';
+                showAlert(msg, true);
+            });
+    });
+
+    $(document).on('click', '.btnRejeitar', function() {
+        var id = $(this).data('id');
+        if (!confirm('Rejeitar este serviço? Ele não aparecerá no portal.')) return;
+        site.apiPost('/admin/servicos/' + id + '/rejeitar', {})
+            .done(function() {
+                showAlert('Serviço rejeitado.', false);
+                carregar();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao rejeitar.';
+                showAlert(msg, true);
+            });
+    });
+});
+</script>
+}

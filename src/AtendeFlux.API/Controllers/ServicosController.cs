@@ -30,10 +30,10 @@ public class ServicosController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ServicoDto>), 200)]
-    public async Task<IActionResult> Listar(CancellationToken ct)
+    public async Task<IActionResult> Listar([FromQuery] string? q, CancellationToken ct)
     {
         if (!_tenant.EmpresaId.HasValue) return Unauthorized();
-        var list = await _servicoService.ListarAsync(_tenant.EmpresaId.Value, ct);
+        var list = await _servicoService.ListarAsync(_tenant.EmpresaId.Value, q, ct);
         return Ok(list);
     }
 

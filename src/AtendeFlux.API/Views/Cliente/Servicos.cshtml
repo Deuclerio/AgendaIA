@@ -1,0 +1,234 @@
+@section Styles {
+<style>
+    .servicos-page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .servicos-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+    .servicos-filters .input-group { border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 1px solid #dee2e6; transition: border-color .2s, box-shadow .2s; }
+    .servicos-filters .input-group:focus-within { border-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,.15); }
+    .servicos-filters .input-group-text { background: #f8f9fa; border: none; color: #6c757d; padding: 0.5rem 0.75rem; border-radius: 10px 0 0 10px; }
+    .servicos-filters .form-control { border: none; padding: 0.5rem 0.75rem; font-size: 0.9rem; border-radius: 0 10px 10px 0; min-width: 140px; }
+    .servicos-filters .form-control:focus { box-shadow: none; outline: none; }
+    .servicos-filters .btn-outline-secondary { border-radius: 10px; }
+    .btn-novo-servico { border-radius: 10px; padding: 0.5rem 1.25rem; font-weight: 500; box-shadow: 0 2px 4px rgba(13,110,253,.25); flex-shrink: 0; }
+    .card.servicos-card { border-radius: 12px; border: none; overflow: hidden; }
+    .servicos-card .table { margin-bottom: 0; }
+    .servicos-card .table thead th { font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .02em; color: #495057; padding: 0.85rem 1rem; border-bottom-width: 2px; }
+    .servicos-card .table tbody td { padding: 0.85rem 1rem; vertical-align: middle; }
+    .servicos-card .table-hover tbody tr:hover { background-color: rgba(13,110,253,.04); }
+    .servicos-card .table tbody tr.tr-clicavel { cursor: pointer; }
+</style>
+}
+<div class="servicos-page-header">
+    <h1 class="h4 mb-0 fw-bold text-dark"><i class="bi bi-briefcase me-2 text-primary"></i>Serviços</h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 w-100">
+        <div class="servicos-filters">
+            <div class="autocomplete-wrap position-relative">
+                <div class="input-group" style="max-width: 260px;">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="filterServicoNome" placeholder="Nome ou descrição..." autocomplete="off" />
+                </div>
+                <input type="hidden" id="filterServicoId" />
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLimparFiltros" title="Limpar filtros">
+                <i class="bi bi-x-circle me-1"></i> Limpar
+            </button>
+        </div>
+        <button type="button" class="btn btn-primary btn-novo-servico" data-bs-toggle="modal" data-bs-target="#modalServico" id="btnNovoServico">
+            <i class="bi bi-plus-lg me-1"></i> Novo serviço
+        </button>
+    </div>
+</div>
+<div id="alertServicos" class="alert d-none mb-3" role="alert"></div>
+<div class="card shadow-sm servicos-card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Duração</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th width="100"></th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyServicos">
+                    <tr><td colspan="5" class="text-center text-muted">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Visualizar Serviço (somente leitura) -->
+<div class="modal fade" id="modalVisualizarServico" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-eye me-2"></i>Visualizar serviço</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalVisualizarServicoBody">
+                <div class="text-center py-4"><span class="spinner-border text-primary" role="status"></span></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary" id="btnEditarFromVisualizar"><i class="bi bi-pencil me-1"></i>Editar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalServico" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalServicoTitle">Novo serviço</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formServico">
+                <div class="modal-body">
+                    <input type="hidden" id="servicoId" name="id" />
+                    <div class="mb-3">
+                        <label for="servicoNome" class="form-label">Nome *</label>
+                        <input type="text" class="form-control" id="servicoNome" name="nome" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="servicoDuracao" class="form-label">Duração (minutos) *</label>
+                        <input type="number" class="form-control" id="servicoDuracao" name="duracaoMinutos" min="1" required value="30" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="servicoValor" class="form-label">Valor (R$) *</label>
+                        <input type="number" class="form-control" id="servicoValor" name="valor" min="0" step="0.01" required value="0" />
+                    </div>
+                    <div id="alertFormServico" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarServico">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+    function showAlert(msg, isError) {
+        var a = $('#alertServicos');
+        a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+    function loadServicos() {
+        var q = ($('#filterServicoNome').val() || '').trim();
+        var url = '/servicos' + (q ? '?q=' + encodeURIComponent(q) : '');
+        site.apiGet(url).done(function(data) {
+            var tbody = $('#tbodyServicos');
+            if (!data || data.length === 0) {
+                tbody.html('<tr><td colspan="5" class="text-center text-muted">Nenhum serviço encontrado.</td></tr>');
+                return;
+            }
+            function statusBadge(st) {
+                if (st === 0) return '<span class="badge bg-warning text-dark">Aguardando</span>';
+                if (st === 1) return '<span class="badge bg-success">Aprovado</span>';
+                if (st === 2) return '<span class="badge bg-secondary">Rejeitado</span>';
+                return '<span class="badge bg-secondary">-</span>';
+            }
+            tbody.html(data.map(function(s) {
+                return '<tr class="tr-clicavel" data-id="' + s.id + '"><td>' + (s.nome || '') + '</td><td>' + (s.duracaoMinutos || 0) + ' min</td><td>R$ ' + (typeof s.valor === 'number' ? s.valor.toFixed(2) : s.valor) + '</td><td>' + statusBadge(s.statusAprovacao) + '</td><td><button type="button" class="btn btn-sm btn-outline-primary editar-servico" data-id="' + s.id + '">Editar</button></td></tr>';
+            }).join(''));
+        }).fail(function() { $('#tbodyServicos').html('<tr><td colspan="5" class="text-center text-danger">Erro ao carregar serviços.</td></tr>'); });
+    }
+    site.initAutocomplete({
+        input: '#filterServicoNome',
+        hidden: '#filterServicoId',
+        url: '/servicos',
+        formatItem: function(item) { return (item.nome || '') + (item.duracaoMinutos ? ' — ' + item.duracaoMinutos + ' min' : ''); },
+        valueKey: 'id',
+        placeholder: 'Nome ou descrição...',
+        onSelect: function() { loadServicos(); }
+    });
+    $('#filterServicoNome').on('input', function() {
+        if (($(this).val() || '').trim() === '') {
+            $('#filterServicoId').val('');
+            loadServicos();
+        }
+    });
+    $('#btnLimparFiltros').on('click', function() {
+        $('#filterServicoNome').val('');
+        $('#filterServicoId').val('');
+        loadServicos();
+    });
+    function statusLabel(st) {
+        if (st === 0) return 'Aguardando';
+        if (st === 1) return 'Aprovado';
+        if (st === 2) return 'Rejeitado';
+        return '-';
+    }
+    function preencherModalVisualizar(s) {
+        var body = '<div class="mb-3"><strong>Nome:</strong> ' + (s.nome || '-') + '</div>' +
+            '<div class="mb-3"><strong>Duração:</strong> ' + (s.duracaoMinutos || 0) + ' minutos</div>' +
+            '<div class="mb-3"><strong>Valor:</strong> R$ ' + (typeof s.valor === 'number' ? s.valor.toFixed(2).replace('.', ',') : (s.valor || '0,00')) + '</div>' +
+            '<div class="mb-0"><strong>Status aprovação:</strong> ' + statusLabel(s.statusAprovacao) + '</div>';
+        $('#modalVisualizarServicoBody').html(body);
+        $('#modalVisualizarServico').data('servicoId', s.id);
+    }
+    $('#tbodyServicos').on('click', 'tr.tr-clicavel', function(e) {
+        if ($(e.target).closest('button').length) return;
+        var id = $(this).data('id');
+        if (!id) return;
+        $('#modalVisualizarServicoBody').html('<div class="text-center py-4"><span class="spinner-border text-primary" role="status"></span></div>');
+        new bootstrap.Modal(document.getElementById('modalVisualizarServico')).show();
+        site.apiGet('/servicos/' + id).done(function(s) {
+            preencherModalVisualizar(s);
+        }).fail(function() {
+            $('#modalVisualizarServicoBody').html('<div class="alert alert-danger">Erro ao carregar dados do serviço.</div>');
+        });
+    });
+    $('#btnEditarFromVisualizar').on('click', function() {
+        var id = $('#modalVisualizarServico').data('servicoId');
+        if (id) {
+            bootstrap.Modal.getInstance(document.getElementById('modalVisualizarServico')).hide();
+            $('.editar-servico[data-id="' + id + '"]').trigger('click');
+        }
+    });
+    $('#btnNovoServico').on('click', function() {
+        $('#modalServicoTitle').text('Novo serviço');
+        $('#formServico')[0].reset();
+        $('#servicoDuracao').val(30);
+        $('#servicoValor').val(0);
+        $('#servicoId').val('');
+    });
+    $('#tbodyServicos').on('click', '.editar-servico', function(e) {
+        e.stopPropagation();
+        var id = $(this).data('id');
+        site.apiGet('/servicos/' + id).done(function(s) {
+            $('#modalServicoTitle').text('Editar serviço');
+            $('#servicoId').val(s.id);
+            $('#servicoNome').val(s.nome);
+            $('#servicoDuracao').val(s.duracaoMinutos);
+            $('#servicoValor').val(s.valor);
+            $('#modalServico').modal('show');
+        });
+    });
+    $('#formServico').on('submit', function(e) {
+        e.preventDefault();
+        var id = $('#servicoId').val();
+        var payload = { nome: $('#servicoNome').val(), duracaoMinutos: parseInt($('#servicoDuracao').val(), 10) || 30, valor: parseFloat($('#servicoValor').val().replace(',', '.')) || 0 };
+        var alertEl = $('#alertFormServico').addClass('d-none').empty();
+        $('#btnSalvarServico').prop('disabled', true);
+        var req = id ? site.apiPut('/servicos/' + id, payload) : site.apiPost('/servicos', payload);
+        req.done(function() {
+            $('#modalServico').modal('hide');
+            loadServicos();
+            showAlert(id ? 'Serviço atualizado.' : 'Serviço cadastrado.', false);
+        }).fail(function(xhr) {
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao salvar.';
+            alertEl.text(msg).removeClass('d-none');
+        }).always(function() { $('#btnSalvarServico').prop('disabled', false); });
+    });
+    loadServicos();
+});
+</script>
+}

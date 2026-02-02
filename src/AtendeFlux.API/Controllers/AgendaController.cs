@@ -19,14 +19,20 @@ public class AgendaController : ControllerBase
         _tenant = tenant;
     }
 
-    /// <summary>Agenda do dia. Query: data (yyyy-MM-dd).</summary>
+    /// <summary>Agenda do dia. Query: data (yyyy-MM-dd). AdminSistema pode passar empresaId e clienteId para filtrar.</summary>
     [HttpGet("dia")]
     [ProducesResponseType(typeof(IReadOnlyList<object>), 200)]
-    public async Task<IActionResult> Dia([FromQuery] DateTime? data, CancellationToken ct)
+    public async Task<IActionResult> Dia([FromQuery] DateTime? data, [FromQuery] Guid? empresaId, [FromQuery] Guid? clienteId, CancellationToken ct)
     {
-        if (!_tenant.EmpresaId.HasValue) return Unauthorized();
+        Guid effectiveEmpresaId;
+        if (string.Equals(_tenant.Role, "AdminSistema", StringComparison.OrdinalIgnoreCase) && empresaId.HasValue)
+            effectiveEmpresaId = empresaId.Value;
+        else if (_tenant.EmpresaId.HasValue)
+            effectiveEmpresaId = _tenant.EmpresaId.Value;
+        else
+            return Unauthorized();
         var d = data?.Date ?? DateTime.UtcNow.Date;
-        var list = await _agendaService.ObterAgendaDiaAsync(_tenant.EmpresaId.Value, d, ct);
+        var list = await _agendaService.ObterAgendaDiaAsync(effectiveEmpresaId, d, clienteId, ct);
         return Ok(list);
     }
 

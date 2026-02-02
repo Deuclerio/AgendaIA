@@ -1,0 +1,208 @@
+@{
+    Layout = "_LayoutClienteFinal";
+    var empresaId = ViewData["EmpresaId"];
+    var servicoId = ViewData["ServicoId"];
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/portal/empresas">Empresas</a></li>
+        <li class="breadcrumb-item"><a href="/portal/empresa/@empresaId" id="linkEmpresa">Empresa</a></li>
+        <li class="breadcrumb-item active">Agendar</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card card-cf mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>Escolha a Data e Horário</h5>
+            </div>
+            <div class="card-body">
+                <div id="servicoInfo" class="mb-4 p-3 bg-light rounded">
+                    <div class="spinner-border spinner-border-sm" role="status"></div> Carregando serviço...
+                </div>
+                
+                <div class="mb-4">
+                    <label for="dataAgendamento" class="form-label fw-bold">Data</label>
+                    <input type="date" class="form-control" id="dataAgendamento" min="">
+                </div>
+
+                <div id="horariosContainer" style="display: none;">
+                    <label class="form-label fw-bold">Horários Disponíveis</label>
+                    <div id="listaHorarios" class="d-flex flex-wrap">
+                        <span class="text-muted">Selecione uma data para ver os horários disponíveis.</span>
+                    </div>
+                </div>
+
+                <div class="mb-3 mt-4">
+                    <label for="observacoes" class="form-label">Observações (opcional)</label>
+                    <textarea class="form-control" id="observacoes" rows="2" placeholder="Alguma informação adicional..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-cf">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Resumo</h5>
+            </div>
+            <div class="card-body">
+                <div id="resumoAgendamento">
+                    <p class="text-muted">Selecione uma data e horário para ver o resumo.</p>
+                </div>
+                <div id="confirmarContainer" style="display: none;">
+                    <hr>
+                    <button class="btn btn-success btn-lg w-100" id="btnConfirmar" disabled>
+                        <i class="bi bi-check-circle me-2"></i>Confirmar Agendamento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalSucesso" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <i class="bi bi-check-circle-fill text-success display-1 mb-3"></i>
+                <h4>Agendamento Confirmado!</h4>
+                <p class="text-muted">Seu agendamento foi realizado com sucesso.</p>
+                <a href="/portal/agendamentos" class="btn btn-success">Ver Meus Agendamentos</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const empresaId = '@empresaId';
+const servicoId = '@servicoId';
+let servicoData = null;
+let horarioSelecionado = null;
+
+$(function() {
+    if (!cfIsLogado()) {
+        window.location.href = '/portal/login';
+        return;
+    }
+
+    // Define data mínima como hoje
+    const hoje = new Date().toISOString().split('T')[0];
+    $('#dataAgendamento').attr('min', hoje).val(hoje);
+
+    // Carrega informações do serviço
+    fetch(CF_API + '/empresas/' + empresaId + '/servicos')
+        .then(r => r.json())
+        .then(servicos => {
+            servicoData = servicos.find(s => s.id === servicoId);
+            if (!servicoData) {
+                $('#servicoInfo').html('<div class="alert alert-danger mb-0">Serviço não encontrado.</div>');
+                return;
+            }
+            $('#linkEmpresa').text(servicoData.nomeEmpresa);
+            $('#servicoInfo').html(`
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">${servicoData.nome}</h6>
+                        <small class="text-muted"><i class="bi bi-clock me-1"></i>${servicoData.duracaoMinutos} minutos</small>
+                    </div>
+                    <span class="fs-5 fw-bold text-success">R$ ${servicoData.valor.toFixed(2).replace('.', ',')}</span>
+                </div>
+            `);
+            carregarHorarios(hoje);
+        });
+
+    $('#dataAgendamento').on('change', function() {
+        carregarHorarios($(this).val());
+    });
+
+    function carregarHorarios(data) {
+        if (!servicoData) return;
+        horarioSelecionado = null;
+        atualizarResumo();
+        
+        $('#listaHorarios').html('<span class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Carregando horários...</span>');
+        $('#horariosContainer').show();
+
+        fetch(CF_API + '/empresas/' + empresaId + '/servicos/' + servicoId + '/horarios?data=' + data)
+            .then(r => r.json())
+            .then(horarios => {
+                const container = $('#listaHorarios');
+                container.empty();
+                if (horarios.length === 0) {
+                    container.html('<div class="alert alert-warning w-100 mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Nenhum horário disponível nesta data.</div>');
+                    return;
+                }
+                horarios.forEach(h => {
+                    const hora = new Date(h).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    container.append(`<button type="button" class="btn btn-outline-primary horario-btn" data-hora="${h}">${hora}</button>`);
+                });
+            })
+            .catch(() => {
+                $('#listaHorarios').html('<span class="text-danger">Erro ao carregar horários.</span>');
+            });
+    }
+
+    $(document).on('click', '.horario-btn', function() {
+        $('.horario-btn').removeClass('btn-primary text-white').addClass('btn-outline-primary');
+        $(this).removeClass('btn-outline-primary').addClass('btn-primary text-white');
+        horarioSelecionado = $(this).data('hora');
+        atualizarResumo();
+    });
+
+    function atualizarResumo() {
+        if (!servicoData || !horarioSelecionado) {
+            $('#resumoAgendamento').html('<p class="text-muted">Selecione uma data e horário para ver o resumo.</p>');
+            $('#confirmarContainer').hide();
+            $('#btnConfirmar').prop('disabled', true);
+            return;
+        }
+
+        const dataHora = new Date(horarioSelecionado);
+        const dataFormatada = dataHora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+        const horaFormatada = dataHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        $('#resumoAgendamento').html(`
+            <p class="mb-2"><strong>Empresa:</strong> ${servicoData.nomeEmpresa}</p>
+            <p class="mb-2"><strong>Serviço:</strong> ${servicoData.nome}</p>
+            <p class="mb-2"><strong>Duração:</strong> ${servicoData.duracaoMinutos} minutos</p>
+            <p class="mb-2"><strong>Data:</strong> ${dataFormatada}</p>
+            <p class="mb-2"><strong>Horário:</strong> ${horaFormatada}</p>
+            <p class="mb-0 fs-5"><strong>Valor:</strong> <span class="text-success">R$ ${servicoData.valor.toFixed(2).replace('.', ',')}</span></p>
+        `);
+        $('#confirmarContainer').show();
+        $('#btnConfirmar').prop('disabled', false);
+    }
+
+    $('#btnConfirmar').on('click', async function() {
+        if (!horarioSelecionado) return;
+        const btn = $(this);
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Confirmando...');
+
+        try {
+            const resp = await cfFetch(CF_API + '/agendamentos', {
+                method: 'POST',
+                body: {
+                    empresaId: empresaId,
+                    servicoId: servicoId,
+                    dataHoraInicio: horarioSelecionado,
+                    observacoes: $('#observacoes').val().trim() || null
+                }
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao confirmar agendamento');
+            }
+            new bootstrap.Modal($('#modalSucesso')[0]).show();
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-check-circle me-2"></i>Confirmar Agendamento');
+        }
+    });
+});
+</script>
+}

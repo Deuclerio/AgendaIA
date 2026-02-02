@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Usuários cadastrados";
+}
+<style>
+    #listaUsuarios tr[data-url-ver] { cursor: pointer; }
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Usuários cadastrados</h1>
+    <button type="button" class="btn btn-outline-primary btn-sm" id="btnAtualizar"><i class="bi bi-arrow-clockwise"></i> Atualizar</button>
+</div>
+<div id="alertUsuarios" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white"><h6 class="mb-0">Todos os usuários (por empresa)</h6></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Empresa</th>
+                        <th>Perfil</th>
+                        <th>Status</th>
+                        <th>Alterar senha no próximo login</th>
+                        <th class="text-end" style="min-width: 160px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="listaUsuarios"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    function carregar() {
+        site.apiGet('/admin/usuarios')
+            .done(function(list) {
+                var t = $('#listaUsuarios'); t.empty();
+                if (!list || list.length === 0) {
+                    t.append('<tr><td colspan="7" class="text-muted">Nenhum usuário cadastrado</td></tr>');
+                    return;
+                }
+                list.forEach(function(u) {
+                    var status = u.ativo ? '<span class="badge bg-success">Ativo</span>' : '<span class="badge bg-secondary">Inativo</span>';
+                    var alterarSenha = u.alterarSenhaNoProximoLogin ? '<span class="badge bg-info">Sim</span>' : '<span class="text-muted">Não</span>';
+                    var idStr = (u.id && typeof u.id === 'string') ? u.id : (u.id ? String(u.id) : '');
+                    if (!idStr) return;
+                    var urlVerRow = '@Url.Action("UsuarioDetalhe", "Admin", new { area = "Admin" })?id=' + idStr + '&modo=ver';
+                    var urlEditarRow = '@Url.Action("UsuarioDetalhe", "Admin", new { area = "Admin" })?id=' + idStr + '&modo=editar';
+                    t.append('<tr data-url-ver="' + urlVerRow + '">' +
+                        '<td>' + (u.nome || '-') + '</td>' +
+                        '<td>' + (u.email || '-') + '</td>' +
+                        '<td>' + (u.nomeEmpresa || '-') + '</td>' +
+                        '<td>' + (u.roleDescricao || '-') + '</td>' +
+                        '<td>' + status + '</td>' +
+                        '<td>' + alterarSenha + '</td>' +
+                        '<td class="text-end text-nowrap" onclick="event.stopPropagation()">' +
+                        '<a href="' + urlVerRow + '" class="btn btn-sm btn-outline-secondary me-1" title="Ver detalhes"><i class="bi bi-eye"></i> Ver</a>' +
+                        '<a href="' + urlEditarRow + '" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i> Editar</a>' +
+                        '</td>' +
+                        '</tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+                $('#alertUsuarios').removeClass('d-none alert-success').addClass('alert-danger').text('Erro ao carregar usuários.').show();
+            });
+    }
+    carregar();
+    $('#btnAtualizar').on('click', carregar);
+
+    $(document).on('click', 'tr[data-url-ver]', function() {
+        var url = $(this).data('url-ver');
+        if (url) window.location = url;
+    });
+});
+</script>
+}

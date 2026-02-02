@@ -1,0 +1,122 @@
+@{
+    ViewData["HideNav"] = true;
+}
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light py-4">
+    <div class="card shadow-sm" style="width: 100%; max-width: 520px;">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus text-primary" style="font-size: 3rem;"></i>
+                <h4 class="mt-2">Criar conta</h4>
+                <p class="text-muted small">O que você deseja fazer?</p>
+            </div>
+
+            <div id="escolhaTipo" class="mb-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <button type="button" class="btn btn-outline-primary w-100 py-3 d-flex flex-column align-items-center text-center border-2" id="btnTipoEmpresa" data-tipo="empresa">
+                            <i class="bi bi-building fs-2 mb-2"></i>
+                            <strong>Sou empresa ou profissional</strong>
+                            <span class="small text-muted mt-1">Quero oferecer serviços e gerenciar agendamentos</span>
+                        </button>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <a href="@Url.Action("Cadastro", "PortalClienteFinal")" class="btn btn-outline-success w-100 py-3 d-flex flex-column align-items-center text-center border-2 text-decoration-none" id="btnTipoCliente">
+                            <i class="bi bi-calendar-check fs-2 mb-2"></i>
+                            <strong>Sou cliente</strong>
+                            <span class="small text-muted mt-1">Quero agendar horários ou pesquisar serviços</span>
+                        </a>
+                    </div>
+                </div>
+                <p class="text-center text-muted small mt-3 mb-0">
+                    Empresa: sua solicitação será analisada. Cliente: conta criada na hora.
+                </p>
+            </div>
+
+            <div id="formEmpresa" class="d-none">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnVoltarTipo" aria-label="Voltar"><i class="bi bi-arrow-left"></i></button>
+                    <span class="text-muted small">Cadastro de empresa/profissional — solicitação sujeita à aprovação.</span>
+                </div>
+            <form id="formCadastro">
+                <div class="mb-3">
+                    <label for="nome" class="form-label">Nome completo</label>
+                    <input type="text" class="form-control" id="nome" name="nome" required maxlength="200" placeholder="Seu nome" />
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-mail</label>
+                    <input type="email" class="form-control" id="email" name="email" required placeholder="seu@email.com" data-mask="email" />
+                </div>
+                <div class="mb-3">
+                    <label for="cpf" class="form-label">CPF <span class="text-muted">(opcional)</span></label>
+                    <input type="text" class="form-control" id="cpf" name="cpf" placeholder="000.000.000-00" data-mask="cpf" />
+                </div>
+                <div class="mb-3">
+                    <label for="senha" class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="senha" name="senha" required minlength="6" placeholder="Mínimo 6 caracteres" />
+                </div>
+                <div class="mb-3">
+                    <label for="nomeEmpresa" class="form-label">Nome da empresa</label>
+                    <input type="text" class="form-control" id="nomeEmpresa" name="nomeEmpresa" required maxlength="200" placeholder="Ex: Clínica São João" />
+                </div>
+                <div class="mb-3">
+                    <label for="cnpj" class="form-label">CNPJ <span class="text-muted">(opcional)</span></label>
+                    <input type="text" class="form-control" id="cnpj" name="cnpj" placeholder="00.000.000/0001-00" data-mask="cnpj" />
+                </div>
+                <div class="mb-3">
+                    <label for="telefone" class="form-label">Telefone <span class="text-muted">(opcional)</span></label>
+                    <input type="text" class="form-control" id="telefone" name="telefone" placeholder="(11) 99999-9999" data-mask="telefone" />
+                </div>
+                <div id="alertCadastro" class="alert alert-danger d-none" role="alert"></div>
+                <button type="submit" class="btn btn-primary w-100" id="btnCadastro">
+                    <span class="btn-text">Enviar solicitação</span>
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </form>
+                <div class="text-center mt-3">
+                    <a href="@Url.Action("Index", "Home")">Já tem conta? Faça login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    $('#btnTipoEmpresa').on('click', function() {
+        $('#escolhaTipo').addClass('d-none');
+        $('#formEmpresa').removeClass('d-none');
+    });
+    $('#btnVoltarTipo').on('click', function() {
+        $('#formEmpresa').addClass('d-none');
+        $('#escolhaTipo').removeClass('d-none');
+    });
+
+    $('#formCadastro').on('submit', function(e) {
+        e.preventDefault();
+        var $btn = $('#btnCadastro'), $alert = $('#alertCadastro');
+        $alert.addClass('d-none').empty();
+        $btn.prop('disabled', true).find('.btn-text').addClass('d-none').end().find('.spinner-border').removeClass('d-none');
+        site.apiPost('/auth/registrar', {
+            nome: $('#nome').val(),
+            email: $('#email').val(),
+            senha: $('#senha').val(),
+            nomeEmpresa: $('#nomeEmpresa').val(),
+            cpf: $('#cpf').val() || null,
+            cnpj: $('#cnpj').val() || null,
+            telefone: $('#telefone').val() || null
+        })
+            .then(function() {
+                $btn.prop('disabled', false).find('.btn-text').removeClass('d-none').end().find('.spinner-border').addClass('d-none');
+                $alert.removeClass('alert-danger').addClass('alert-success').text('Solicitação enviada com sucesso! Você receberá um e-mail assim que seu cadastro for aprovado.').removeClass('d-none');
+                $('#formCadastro')[0].reset();
+            })
+            .fail(function(xhr) {
+                $btn.prop('disabled', false).find('.btn-text').removeClass('d-none').end().find('.spinner-border').addClass('d-none');
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao enviar solicitação. Tente novamente.';
+                $alert.removeClass('alert-success').addClass('alert-danger').text(msg).removeClass('d-none');
+            });
+    });
+});
+</script>
+}

@@ -1,11 +1,41 @@
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <h1 class="h3 mb-0">Relatórios</h1>
-    <div class="d-flex gap-2 align-items-center">
-        <label class="mb-0 small text-muted">De</label>
-        <input type="date" class="form-control form-control-sm" id="dataInicio" style="max-width: 150px;" />
-        <label class="mb-0 small text-muted">Até</label>
-        <input type="date" class="form-control form-control-sm" id="dataFim" style="max-width: 150px;" />
-        <button type="button" class="btn btn-primary btn-sm" id="btnAplicarFiltro">Aplicar</button>
+@section Styles {
+<style>
+    .rel-page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .rel-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+    .rel-filters .input-group { border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 1px solid #dee2e6; transition: border-color .2s, box-shadow .2s; }
+    .rel-filters .input-group:focus-within { border-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,.15); }
+    .rel-filters .input-group-text { background: #f8f9fa; border: none; color: #6c757d; padding: 0.5rem 0.75rem; border-radius: 10px 0 0 10px; }
+    .rel-filters .form-control { border: none; padding: 0.5rem 0.75rem; font-size: 0.9rem; border-radius: 0 10px 10px 0; min-width: 140px; }
+    .rel-filters .form-control:focus { box-shadow: none; outline: none; }
+    .rel-filters select.form-select, .rel-filters input[type="date"] { border-radius: 10px; font-size: 0.9rem; padding: 0.5rem 0.75rem; min-width: 140px; border: 1px solid #dee2e6; }
+    .rel-filters .btn-outline-secondary { border-radius: 10px; }
+    .btn-aplicar-rel { border-radius: 10px; padding: 0.5rem 1.25rem; font-weight: 500; box-shadow: 0 2px 4px rgba(13,110,253,.25); flex-shrink: 0; }
+</style>
+}
+<div class="rel-page-header">
+    <h1 class="h4 mb-0 fw-bold text-dark"><i class="bi bi-graph-up me-2 text-primary"></i>Relatórios</h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 w-100">
+        <div class="rel-filters">
+            <div class="autocomplete-wrap position-relative">
+                <div class="input-group" style="max-width: 260px;">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="filterClienteRel" placeholder="Buscar cliente..." autocomplete="off" />
+                </div>
+                <input type="hidden" id="filterClienteIdRel" />
+            </div>
+            <div class="input-group" style="max-width: 160px;">
+                <span class="input-group-text text-muted small">De</span>
+                <input type="date" class="form-control" id="dataInicio" />
+            </div>
+            <div class="input-group" style="max-width: 160px;">
+                <span class="input-group-text text-muted small">Até</span>
+                <input type="date" class="form-control" id="dataFim" />
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLimparFiltrosRel" title="Limpar filtros">
+                <i class="bi bi-x-circle me-1"></i> Limpar
+            </button>
+        </div>
+        <button type="button" class="btn btn-primary btn-aplicar-rel" id="btnAplicarFiltro"><i class="bi bi-funnel me-1"></i> Aplicar</button>
     </div>
 </div>
 <div id="alertRelatorios" class="alert d-none mb-3" role="alert"></div>
@@ -70,8 +100,34 @@ $(function() {
     }
 
     function params() {
-        return 'dataInicio=' + encodeURIComponent($('#dataInicio').val()) + '&dataFim=' + encodeURIComponent($('#dataFim').val());
+        var p = 'dataInicio=' + encodeURIComponent($('#dataInicio').val()) + '&dataFim=' + encodeURIComponent($('#dataFim').val());
+        var cliId = $('#filterClienteIdRel').val();
+        if (cliId) p += '&clienteId=' + encodeURIComponent(cliId);
+        return p;
     }
+    site.initAutocomplete({
+        input: '#filterClienteRel',
+        hidden: '#filterClienteIdRel',
+        url: '/clientes',
+        formatItem: function(item) { return (item.nome || '') + (item.email ? ' — ' + item.email : ''); },
+        valueKey: 'id',
+        placeholder: 'Buscar cliente...',
+        onSelect: function() { $('#btnAplicarFiltro').trigger('click'); }
+    });
+    $('#filterClienteRel').on('input', function() {
+        if (($(this).val() || '').trim() === '') { $('#filterClienteIdRel').val(''); $('#btnAplicarFiltro').trigger('click'); }
+    });
+    $('#btnLimparFiltrosRel').on('click', function() {
+        $('#filterClienteRel').val('');
+        $('#filterClienteIdRel').val('');
+        var hoje = new Date();
+        var primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+        $('#dataInicio').val(primeiroDia.toISOString().slice(0, 10));
+        $('#dataFim').val(hoje.toISOString().slice(0, 10));
+        loadReceita();
+        loadFaltas();
+        loadCancelamentos();
+    });
 
     function loadReceita() {
         site.apiGet('/relatorios/receita?' + params())

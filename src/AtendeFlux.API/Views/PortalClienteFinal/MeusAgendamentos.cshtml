@@ -1,0 +1,273 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<h2 class="mb-4"><i class="bi bi-calendar-check me-2"></i>Meus Agendamentos</h2>
+
+<ul class="nav nav-pills mb-4">
+    <li class="nav-item">
+        <a class="nav-link active" href="#" data-filter="proximos">Próximos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#" data-filter="todos">Todos</a>
+    </li>
+</ul>
+
+<div id="listaAgendamentos" class="row g-3">
+    <div class="col-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+</div>
+
+<!-- Modal Reagendar -->
+<div class="modal fade" id="modalReagendar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-event me-2"></i>Reagendar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="reagendarId">
+                <div class="mb-3">
+                    <label for="novaData" class="form-label">Nova Data</label>
+                    <input type="date" class="form-control" id="novaData">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Novo Horário</label>
+                    <div id="novosHorarios" class="d-flex flex-wrap">
+                        <span class="text-muted">Selecione uma data.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmarReagendar" disabled>Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cancelar -->
+<div class="modal fade" id="modalCancelar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i>Cancelar Agendamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="cancelarId">
+                <p>Tem certeza que deseja cancelar este agendamento?</p>
+                <div id="infoCancelar" class="alert alert-info"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarCancelar">Cancelar Agendamento</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let agendamentosCache = [];
+let filtroAtual = 'proximos';
+let reagendarEmpresaId = null;
+let reagendarServicoId = null;
+let novoHorarioSelecionado = null;
+
+$(function() {
+    if (!cfIsLogado()) {
+        window.location.href = '/portal/login';
+        return;
+    }
+
+    const hoje = new Date().toISOString().split('T')[0];
+    $('#novaData').attr('min', hoje);
+
+    carregarAgendamentos();
+
+    $('[data-filter]').on('click', function(e) {
+        e.preventDefault();
+        $('[data-filter]').removeClass('active');
+        $(this).addClass('active');
+        filtroAtual = $(this).data('filter');
+        carregarAgendamentos();
+    });
+
+    $('#novaData').on('change', function() {
+        carregarNovosHorarios($(this).val());
+    });
+
+    $('#btnConfirmarReagendar').on('click', reagendar);
+    $('#btnConfirmarCancelar').on('click', cancelar);
+});
+
+async function carregarAgendamentos() {
+    $('#listaAgendamentos').html(`
+        <div class="col-12 text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    `);
+
+    try {
+        const resp = await cfFetch(CF_API + '/agendamentos?apenasProximos=' + (filtroAtual === 'proximos'));
+        if (!resp || !resp.ok) throw new Error('Erro ao carregar');
+        agendamentosCache = await resp.json();
+        renderizarAgendamentos();
+    } catch (err) {
+        $('#listaAgendamentos').html('<div class="col-12 text-center text-danger py-5">Erro ao carregar agendamentos.</div>');
+    }
+}
+
+function renderizarAgendamentos() {
+    const container = $('#listaAgendamentos');
+    container.empty();
+    if (agendamentosCache.length === 0) {
+        container.html(`
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-calendar-x display-4 text-muted mb-3"></i>
+                <p class="text-muted">Nenhum agendamento encontrado.</p>
+                <a href="/portal/empresas" class="btn btn-cf-primary">Buscar Empresas</a>
+            </div>
+        `);
+        return;
+    }
+    agendamentosCache.forEach(a => {
+        const data = new Date(a.dataHoraInicio);
+        const dataStr = data.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+        const horaStr = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const statusClass = getStatusClass(a.status);
+        const podeAlterar = a.status !== 4 && a.status !== 2 && new Date(a.dataHoraInicio) > new Date();
+        
+        container.append(`
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-cf h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="mb-0">${a.nomeEmpresa}</h6>
+                            <span class="badge status-badge ${statusClass}">${a.statusDescricao}</span>
+                        </div>
+                        <p class="text-muted mb-2">${a.nomeServico}</p>
+                        <div class="d-flex gap-3 mb-2">
+                            <span><i class="bi bi-calendar text-primary me-1"></i>${dataStr}</span>
+                            <span><i class="bi bi-clock text-primary me-1"></i>${horaStr}</span>
+                        </div>
+                        <p class="mb-0 fw-bold text-success">R$ ${a.valor.toFixed(2).replace('.', ',')}</p>
+                    </div>
+                    ${podeAlterar ? `
+                    <div class="card-footer bg-transparent border-0 pt-0">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-primary btn-sm flex-fill" onclick="abrirReagendar('${a.id}', '${a.empresaId}', '${a.servicoId}')">
+                                <i class="bi bi-calendar-event me-1"></i>Reagendar
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm flex-fill" onclick="abrirCancelar('${a.id}', '${a.nomeServico}', '${dataStr} às ${horaStr}')">
+                                <i class="bi bi-x-circle me-1"></i>Cancelar
+                            </button>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+        `);
+    });
+}
+
+function getStatusClass(status) {
+    switch(status) {
+        case 0: return 'status-agendado';
+        case 1: return 'status-confirmado';
+        case 2: return 'status-cancelado';
+        case 3: return 'status-faltou';
+        case 4: return 'status-concluido';
+        default: return 'bg-secondary';
+    }
+}
+
+function abrirReagendar(id, empresaId, servicoId) {
+    $('#reagendarId').val(id);
+    reagendarEmpresaId = empresaId;
+    reagendarServicoId = servicoId;
+    novoHorarioSelecionado = null;
+    $('#novaData').val('');
+    $('#novosHorarios').html('<span class="text-muted">Selecione uma data.</span>');
+    $('#btnConfirmarReagendar').prop('disabled', true);
+    new bootstrap.Modal($('#modalReagendar')[0]).show();
+}
+
+async function carregarNovosHorarios(data) {
+    novoHorarioSelecionado = null;
+    $('#btnConfirmarReagendar').prop('disabled', true);
+    $('#novosHorarios').html('<span class="spinner-border spinner-border-sm"></span>');
+
+    try {
+        const resp = await fetch(CF_API + '/empresas/' + reagendarEmpresaId + '/servicos/' + reagendarServicoId + '/horarios?data=' + data);
+        const horarios = await resp.json();
+        const container = $('#novosHorarios');
+        container.empty();
+        if (horarios.length === 0) {
+            container.html('<span class="text-warning">Nenhum horário disponível.</span>');
+            return;
+        }
+        horarios.forEach(h => {
+            const hora = new Date(h).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            container.append(`<button type="button" class="btn btn-outline-primary horario-btn m-1" data-hora="${h}">${hora}</button>`);
+        });
+    } catch {
+        $('#novosHorarios').html('<span class="text-danger">Erro ao carregar.</span>');
+    }
+}
+
+$(document).on('click', '#modalReagendar .horario-btn', function() {
+    $('#modalReagendar .horario-btn').removeClass('btn-primary').addClass('btn-outline-primary');
+    $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+    novoHorarioSelecionado = $(this).data('hora');
+    $('#btnConfirmarReagendar').prop('disabled', false);
+});
+
+async function reagendar() {
+    if (!novoHorarioSelecionado) return;
+    const btn = $('#btnConfirmarReagendar');
+    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+    try {
+        const resp = await cfFetch(CF_API + '/agendamentos/reagendar', {
+            method: 'PUT',
+            body: { agendamentoId: $('#reagendarId').val(), novaDataHoraInicio: novoHorarioSelecionado }
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.erro);
+        bootstrap.Modal.getInstance($('#modalReagendar')[0]).hide();
+        carregarAgendamentos();
+    } catch (err) {
+        alert(err.message);
+    } finally {
+        btn.prop('disabled', false).text('Confirmar');
+    }
+}
+
+function abrirCancelar(id, servico, dataHora) {
+    $('#cancelarId').val(id);
+    $('#infoCancelar').html(`<strong>${servico}</strong><br>${dataHora}`);
+    new bootstrap.Modal($('#modalCancelar')[0]).show();
+}
+
+async function cancelar() {
+    const btn = $('#btnConfirmarCancelar');
+    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+    try {
+        const resp = await cfFetch(CF_API + '/agendamentos/' + $('#cancelarId').val(), { method: 'DELETE' });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.erro);
+        bootstrap.Modal.getInstance($('#modalCancelar')[0]).hide();
+        carregarAgendamentos();
+    } catch (err) {
+        alert(err.message);
+    } finally {
+        btn.prop('disabled', false).text('Cancelar Agendamento');
+    }
+}
+</script>
+}

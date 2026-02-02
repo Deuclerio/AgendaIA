@@ -1,0 +1,187 @@
+@{
+    ViewData["HideNav"] = true;
+    var empresaId = ViewBag.EmpresaId as Guid?;
+}
+<div class="min-vh-100 bg-light py-4">
+    <div class="container" style="max-width: 560px;">
+        <div class="text-center mb-4">
+            <i class="bi bi-calendar-plus text-primary" style="font-size: 2.5rem;"></i>
+            <h4 class="mt-2">Agendar horário</h4>
+        </div>
+
+        <div id="msgSemLink" class="card shadow-sm @(empresaId.HasValue ? "d-none" : "")">
+            <div class="card-body text-center py-5">
+                <p class="text-muted mb-0">Use o link enviado pelo estabelecimento para agendar seu horário.</p>
+            </div>
+        </div>
+
+        <div id="portalAgendar" class="@(empresaId.HasValue ? "" : "d-none")">
+            <div id="nomeEmpresa" class="h5 text-center text-muted mb-4"></div>
+            <div id="alertPortal" class="alert d-none" role="alert"></div>
+
+            <form id="formPortalAgendamento">
+                <input type="hidden" id="portalEmpresaId" value="@(empresaId?.ToString() ?? "")" />
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">1. Escolha o serviço</h6>
+                        <select class="form-select" id="portalServicoId" name="servicoId" required>
+                            <option value="">Carregando...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">2. Data e horário</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small">Data</label>
+                                <input type="date" class="form-control" id="portalData" name="data" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Horário</label>
+                                <select class="form-select" id="portalSlot" name="dataHoraInicio" required>
+                                    <option value="">Selecione a data primeiro</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">3. Seus dados</h6>
+                        <div class="mb-3">
+                            <label for="portalNome" class="form-label">Nome *</label>
+                            <input type="text" class="form-control" id="portalNome" name="nome" required maxlength="200" placeholder="Seu nome completo" />
+                        </div>
+                        <div class="mb-3">
+                            <label for="portalTelefone" class="form-label">Telefone</label>
+                            <input type="text" class="form-control" id="portalTelefone" name="telefone" maxlength="20" placeholder="(11) 99999-9999" />
+                        </div>
+                        <div class="mb-0">
+                            <label for="portalEmail" class="form-label">E-mail</label>
+                            <input type="email" class="form-control" id="portalEmail" name="email" maxlength="256" placeholder="seu@email.com" />
+                        </div>
+                        <div class="form-text">Informe pelo menos telefone ou e-mail.</div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg" id="btnConfirmarAgendamento">
+                    <span class="btn-text">Confirmar agendamento</span>
+                    <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                </button>
+            </form>
+
+            <div id="sucessoAgendamento" class="card shadow-sm border-success d-none mt-3">
+                <div class="card-body text-center text-success">
+                    <i class="bi bi-check-circle-fill" style="font-size: 3rem;"></i>
+                    <h5 class="mt-2">Agendamento realizado!</h5>
+                    <p class="text-muted mb-0">Você receberá uma confirmação em breve.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    var empresaId = $('#portalEmpresaId').val();
+    if (!empresaId) return;
+
+    var baseUrl = '/api/portal/empresas/' + empresaId;
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertPortal');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    $.ajax({ url: baseUrl, method: 'GET' })
+        .done(function(empresa) {
+            $('#nomeEmpresa').text(empresa.nome);
+            return $.ajax({ url: baseUrl + '/servicos', method: 'GET' });
+        })
+        .done(function(servicos) {
+            var $sel = $('#portalServicoId');
+            $sel.empty().append($('<option value="">Selecione o serviço</option>'));
+            servicos.forEach(function(s) {
+                var dur = s.duracaoMinutos || 30;
+                $sel.append($('<option></option>').attr('value', s.id).attr('data-duracao', dur).text(s.nome + ' — ' + dur + ' min'));
+            });
+        })
+        .fail(function(xhr) {
+            if (xhr.status === 404) showAlert('Estabelecimento não encontrado ou indisponível para agendamento.', true);
+            else showAlert('Erro ao carregar. Tente novamente.', true);
+        });
+
+    $('#portalServicoId').on('change', function() {
+        $('#portalSlot').html('<option value="">Selecione a data primeiro</option>');
+    });
+
+    $('#portalData').on('change', function() {
+        var data = $(this).val();
+        var servicoId = $('#portalServicoId').val();
+        var $slot = $('#portalSlot');
+        $slot.html('<option value="">Carregando...</option>');
+        if (!data || !servicoId) {
+            $slot.html('<option value="">Selecione a data e o serviço</option>');
+            return;
+        }
+        var duracaoMinutos = parseInt($('#portalServicoId option:selected').data('duracao'), 10) || 30;
+        $.get(baseUrl + '/slots-livres?data=' + encodeURIComponent(data) + '&duracaoMinutos=' + duracaoMinutos)
+            .done(function(slots) {
+                $slot.empty().append($('<option value="">Selecione o horário</option>'));
+                slots.forEach(function(s) {
+                    var inicio = s.inicio ? new Date(s.inicio) : null;
+                    var label = inicio ? inicio.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    $slot.append($('<option></option>').attr('value', s.inicio).text(label));
+                });
+            })
+            .fail(function() { $slot.html('<option value="">Nenhum horário disponível</option>'); });
+    });
+
+    $('#formPortalAgendamento').on('submit', function(e) {
+        e.preventDefault();
+        var nome = $('#portalNome').val().trim();
+        var telefone = $('#portalTelefone').val().trim();
+        var email = $('#portalEmail').val().trim();
+        if (!telefone && !email) {
+            showAlert('Informe pelo menos telefone ou e-mail.', true);
+            return;
+        }
+        var dataHoraInicio = $('#portalSlot').val();
+        if (!dataHoraInicio) {
+            showAlert('Selecione data e horário.', true);
+            return;
+        }
+        var payload = {
+            nome: nome,
+            telefone: telefone || null,
+            email: email || null,
+            servicoId: $('#portalServicoId').val(),
+            dataHoraInicio: dataHoraInicio
+        };
+        $('#btnConfirmarAgendamento .btn-text').text('Salvando...');
+        $('#btnConfirmarAgendamento .spinner-border').removeClass('d-none');
+        $.ajax({
+            url: baseUrl + '/agendamentos',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload)
+        })
+            .done(function() {
+                $('#formPortalAgendamento').addClass('d-none');
+                $('#sucessoAgendamento').removeClass('d-none');
+            })
+            .fail(function(xhr) {
+                var msg = 'Não foi possível concluir o agendamento.';
+                if (xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+                else if (xhr.responseJSON && Array.isArray(xhr.responseJSON)) msg = xhr.responseJSON.map(function(e) { return e.errorMessage || e.ErrorMessage || (e.propertyName ? e.propertyName + ': ' : '') + (e.errorMessage || e.ErrorMessage || ''); }).join(' ');
+                showAlert(msg, true);
+            })
+            .always(function() {
+                $('#btnConfirmarAgendamento .btn-text').text('Confirmar agendamento');
+                $('#btnConfirmarAgendamento .spinner-border').addClass('d-none');
+            });
+    });
+});
+</script>
+}

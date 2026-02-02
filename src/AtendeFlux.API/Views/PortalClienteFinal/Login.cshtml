@@ -1,0 +1,83 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-cf">
+            <div class="card-header text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-box-arrow-in-right me-2"></i>Entrar</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+                <form id="formLogin">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">E-mail</label>
+                        <input type="email" class="form-control" id="email" name="email" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label for="senha" class="form-label">Senha</label>
+                        <input type="password" class="form-control" id="senha" name="senha" required>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-cf-primary btn-lg" id="btnLogin">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+                        </button>
+                    </div>
+                </form>
+                <hr>
+                <div class="text-center">
+                    <a href="/portal/esqueci-senha" class="text-decoration-none">Esqueceu sua senha?</a>
+                </div>
+                <div class="text-center mt-3">
+                    <span class="text-muted">Não tem conta?</span>
+                    <a href="/portal/cadastro" class="text-decoration-none ms-1">Criar conta</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    if (cfIsLogado()) {
+        window.location.href = '/portal';
+        return;
+    }
+
+    $('#formLogin').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnLogin');
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Entrando...');
+        $('#alertErro').addClass('d-none');
+
+        try {
+            const resp = await fetch(CF_AUTH + '/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: $('#email').val().trim(),
+                    senha: $('#senha').val()
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao fazer login');
+            }
+            cfSetTokens(data.token, data.refreshToken, data.nome);
+            if (data.alterarSenhaNoProximoLogin) {
+                localStorage.setItem('cf_alterar_senha', 'true');
+                window.location.href = '/portal/trocar-senha';
+            } else {
+                window.location.href = '/portal';
+            }
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-box-arrow-in-right me-2"></i>Entrar');
+        }
+    });
+});
+</script>
+}

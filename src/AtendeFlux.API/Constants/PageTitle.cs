@@ -50,6 +50,24 @@ public enum PageTitle
     [Description("Encaixes")]
     Encaixes,
 
+    [Description("Perfil da empresa")]
+    Perfil,
+
     [Description("Configurações")]
     Configuracoes,
+
+    [Description("Criar conta")]
+    Cadastro,
+
+    [Description("Esqueci minha senha")]
+    EsqueciSenha,
+
+    [Description("Redefinir senha")]
+    RedefinirSenha,
+
+    [Description("Alterar senha")]
+    AlterarSenha,
+
+    [Description("Solicitações de cadastro")]
+    SolicitacoesCadastro,
 }

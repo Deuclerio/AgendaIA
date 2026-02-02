@@ -1,8 +1,24 @@
 @{
     ViewData["HideNav"] = true;
 }
+<style>
+    .login-card { width: 100%; max-width: 420px; }
+    .cadastro-section { border-top: 1px solid rgba(0,0,0,.08); margin-top: 1.25rem; padding-top: 1.25rem; }
+    .cadastro-section .section-title { font-size: .9rem; font-weight: 600; color: #495057; margin-bottom: .75rem; }
+    .btn-cadastro-option {
+        display: flex; align-items: flex-start; gap: .75rem; text-align: left; padding: .85rem 1rem;
+        border: 1.5px solid #dee2e6; border-radius: 10px; background: #fff; color: #212529;
+        transition: all .2s; width: 100%; margin-bottom: .5rem; font-weight: 500;
+    }
+    .btn-cadastro-option:hover { border-color: var(--atende-primary); background: rgba(13,110,253,.04); color: var(--atende-primary); }
+    .btn-cadastro-option .icon-wrap { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .btn-cadastro-option.empresa .icon-wrap { background: rgba(13,110,253,.12); color: var(--atende-primary); }
+    .btn-cadastro-option.cliente .icon-wrap { background: rgba(25,135,84,.12); color: #198754; }
+    .btn-cadastro-option .option-title { font-size: .95rem; margin-bottom: .15rem; }
+    .btn-cadastro-option .option-desc { font-size: .8rem; color: #6c757d; font-weight: 400; }
+</style>
 <div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
-    <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
+    <div class="card shadow-sm login-card">
         <div class="card-body p-4">
             <div class="text-center mb-4">
                 <i class="bi bi-calendar-check text-primary" style="font-size: 3rem;"></i>
@@ -12,18 +28,40 @@
             <form id="formLogin">
                 <div class="mb-3">
                     <label for="email" class="form-label">E-mail</label>
-                    <input type="email" class="form-control" id="email" name="email" required placeholder="seu@email.com" />
+                    <input type="email" class="form-control" id="email" name="email" required placeholder="seu@email.com" data-mask="email" />
                 </div>
                 <div class="mb-3">
                     <label for="senha" class="form-label">Senha</label>
                     <input type="password" class="form-control" id="senha" name="senha" required />
+                    <div class="form-text"><a href="@Url.Action("EsqueciSenha", "Home")">Esqueci minha senha</a></div>
                 </div>
                 <div id="alertLogin" class="alert alert-danger d-none" role="alert"></div>
+                <div id="alertSuccess" class="alert alert-success d-none" role="alert"></div>
                 <button type="submit" class="btn btn-primary w-100" id="btnLogin">
                     <span class="btn-text">Entrar</span>
                     <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
                 </button>
             </form>
+            <div class="cadastro-section">
+                <p class="section-title mb-2"><i class="bi bi-person-plus me-1"></i> Não tem conta? Crie a sua</p>
+                <p class="small text-muted mb-3">Escolha como deseja usar o AtendeFlux:</p>
+                <a href="@Url.Action("Cadastro", "Home")" class="btn btn-cadastro-option empresa text-decoration-none">
+                    <span class="icon-wrap"><i class="bi bi-building"></i></span>
+                    <span>
+                        <span class="option-title d-block">Sou empresa ou profissional</span>
+                        <span class="option-desc">Gerencie agenda, clientes e serviços em um só lugar. Solicite seu cadastro.</span>
+                    </span>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+                <a href="@Url.Action("Cadastro", "PortalClienteFinal")" class="btn btn-cadastro-option cliente text-decoration-none">
+                    <span class="icon-wrap"><i class="bi bi-person-check"></i></span>
+                    <span>
+                        <span class="option-title d-block">Sou cliente — quero agendar</span>
+                        <span class="option-desc">Crie sua conta e agende horários de forma rápida e prática.</span>
+                    </span>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+            </div>
         </div>
     </div>
 </div>
@@ -31,6 +69,10 @@
 @section Scripts {
 <script>
 $(function() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('msg') === 'senha-redefinida') {
+        $('#alertSuccess').text('Senha redefinida com sucesso! Faça login com sua nova senha.').removeClass('d-none');
+    }
     if (site.getToken()) {
         window.location.href = '@Url.Action("Dashboard", "Home")';
         return;
@@ -39,12 +81,15 @@ $(function() {
         e.preventDefault();
         var $btn = $('#btnLogin'), $alert = $('#alertLogin');
         $alert.addClass('d-none').empty();
+        $('#alertSuccess').addClass('d-none');
         $btn.prop('disabled', true).find('.btn-text').addClass('d-none').end().find('.spinner-border').removeClass('d-none');
         site.apiPost('/auth/login', { email: $('#email').val(), senha: $('#senha').val() })
             .then(function(data) {
-                site.setToken(data.token, data.refreshToken, data.expiraEm, data.nome, data.email, data.role);
-                if (data.role === 'AdminSistema') {
-                    window.location.href = '@Url.Action("Dashboard", "Admin", new { area = "Admin" })';
+                site.setToken(data.token, data.refreshToken, data.expiraEm, data.nome, data.email, data.role, data.empresaId);
+                if (data.alterarSenhaNoProximoLogin) {
+                    window.location.href = '@Url.Action("AlterarSenha", "Home")';
+                } else if (data.role === 'AdminSistema') {
+                    window.location.href = '/Admin/Admin/Dashboard';
                 } else {
                     window.location.href = '@Url.Action("Dashboard", "Home")';
                 }
@@ -55,6 +100,7 @@ $(function() {
                 $alert.text(msg).removeClass('d-none');
             });
     });
+
 });
 </script>
 }

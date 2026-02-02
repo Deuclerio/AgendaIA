@@ -17,19 +17,39 @@ public class AuthController : ControllerBase
     private readonly IValidator<TrocaSenhaDto> _trocaSenhaValidator;
     private readonly IValidator<SolicitarResetSenhaDto> _solicitarResetValidator;
     private readonly IValidator<ResetarSenhaDto> _resetarSenhaValidator;
+    private readonly IValidator<RegistrarCadastroDto> _registrarCadastroValidator;
 
     public AuthController(
         IAuthService authService,
         IValidator<LoginRequestDto> loginValidator,
         IValidator<TrocaSenhaDto> trocaSenhaValidator,
         IValidator<SolicitarResetSenhaDto> solicitarResetValidator,
-        IValidator<ResetarSenhaDto> resetarSenhaValidator)
+        IValidator<ResetarSenhaDto> resetarSenhaValidator,
+        IValidator<RegistrarCadastroDto> registrarCadastroValidator)
     {
         _authService = authService;
         _loginValidator = loginValidator;
         _trocaSenhaValidator = trocaSenhaValidator;
         _solicitarResetValidator = solicitarResetValidator;
         _resetarSenhaValidator = resetarSenhaValidator;
+        _registrarCadastroValidator = registrarCadastroValidator;
+    }
+
+    /// <summary>Registra solicitação de cadastro. Aguarda aprovação do administrador.</summary>
+    [HttpPost("registrar")]
+    [AllowAnonymous]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    public async Task<IActionResult> RegistrarCadastro([FromBody] RegistrarCadastroDto dto, CancellationToken ct)
+    {
+        var validation = await _registrarCadastroValidator.ValidateAsync(dto, ct);
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => new { e.PropertyName, e.ErrorMessage }));
+
+        var (sucesso, erro) = await _authService.RegistrarSolicitacaoCadastroAsync(dto, ct);
+        if (!sucesso)
+            return BadRequest(new { message = erro });
+        return NoContent();
     }
 
     /// <summary>Login com email e senha. Retorna JWT e refresh token.</summary>

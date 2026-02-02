@@ -1,8 +1,23 @@
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <h1 class="h3 mb-0">Agendamentos</h1>
-    <div class="d-flex gap-2 align-items-center">
-        <input type="date" class="form-control" id="dataAgenda" style="max-width: 180px;" />
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgendamento" id="btnNovoAgendamento"><i class="bi bi-plus-lg"></i> Novo agendamento</button>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <div id="filtroEmpresaWrap" class="autocomplete-wrap position-relative d-none" style="max-width: 220px;">
+            <label class="form-label small text-muted mb-0">Empresa</label>
+            <input type="text" class="form-control form-control-sm" id="filterEmpresa" placeholder="Buscar empresa..." autocomplete="off" />
+            <input type="hidden" id="filterEmpresaId" />
+        </div>
+        <div class="autocomplete-wrap position-relative" style="max-width: 220px;">
+            <label class="form-label small text-muted mb-0">Cliente</label>
+            <input type="text" class="form-control form-control-sm" id="filterCliente" placeholder="Buscar cliente..." autocomplete="off" />
+            <input type="hidden" id="filterClienteId" />
+        </div>
+        <div>
+            <label class="form-label small text-muted mb-0">Data</label>
+            <input type="date" class="form-control form-control-sm" id="dataAgenda" style="max-width: 160px;" />
+        </div>
+        <div class="align-self-end">
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalAgendamento" id="btnNovoAgendamento"><i class="bi bi-plus-lg"></i> Novo agendamento</button>
+        </div>
     </div>
 </div>
 <div id="alertAgendamentos" class="alert d-none mb-3" role="alert"></div>
@@ -61,7 +76,14 @@ $(function() {
 
     function loadAgendaDia() {
         var data = $('#dataAgenda').val() || new Date().toISOString().slice(0, 10);
-        site.apiGet('/agenda/dia?data=' + encodeURIComponent(data))
+        var params = 'data=' + encodeURIComponent(data);
+        if (site.isAdminSistema()) {
+            var empId = $('#filterEmpresaId').val();
+            if (empId) params += '&empresaId=' + encodeURIComponent(empId);
+        }
+        var cliId = $('#filterClienteId').val();
+        if (cliId) params += '&clienteId=' + encodeURIComponent(cliId);
+        site.apiGet('/agenda/dia?' + params)
             .done(function(data) {
                 var el = $('#listaAgendaDia');
                 if (!data || data.length === 0) {
@@ -83,17 +105,67 @@ $(function() {
     }
 
     function loadSelects() {
-        site.apiGet('/clientes').done(function(data) {
+        var empId = site.isAdminSistema() ? ($('#filterEmpresaId').val() || '').trim() : null;
+        if (site.isAdminSistema() && !empId) {
+            $('#agendamentoClienteId').html('<option value="">Selecione uma empresa no filtro acima</option>');
+            $('#agendamentoServicoId').html('<option value="">Selecione uma empresa no filtro acima</option>');
+            return;
+        }
+        var urlClientes = site.isAdminSistema() ? '/admin/empresas/' + empId + '/clientes' : '/clientes';
+        var urlServicos = site.isAdminSistema() ? '/admin/empresas/' + empId + '/servicos' : '/servicos';
+        site.apiGet(urlClientes).done(function(data) {
             var $sel = $('#agendamentoClienteId');
             $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(c) { return '<option value="' + c.id + '">' + (c.nome || '') + '</option>'; }).join(''));
         });
-        site.apiGet('/servicos').done(function(data) {
+        site.apiGet(urlServicos).done(function(data) {
             var $sel = $('#agendamentoServicoId');
             $sel.html('<option value="">Selecione...</option>' + (data || []).map(function(s) { return '<option value="' + s.id + '">' + (s.nome || '') + ' (' + (s.duracaoMinutos || 0) + ' min)</option>'; }).join(''));
         });
     }
 
     $('#dataAgenda').on('change', loadAgendaDia);
+    $('#filterClienteId').on('change', loadAgendaDia);
+    $('#filterEmpresaId').on('change', loadAgendaDia);
+
+    if (site.isAdminSistema()) {
+        $('#filtroEmpresaWrap').removeClass('d-none');
+        site.initAutocomplete({
+            input: '#filterEmpresa',
+            hidden: '#filterEmpresaId',
+            url: '/admin/empresas',
+            formatItem: function(item) { return item.nome || ''; },
+            valueKey: 'id',
+            placeholder: 'Buscar empresa...',
+            onSelect: function() {
+                $('#filterCliente').val('');
+                $('#filterClienteId').val('');
+                loadAgendaDia();
+            }
+        });
+        site.initAutocomplete({
+            input: '#filterCliente',
+            hidden: '#filterClienteId',
+            urlFn: function(q) {
+                var empId = ($('#filterEmpresaId').val() || '').trim();
+                if (empId) return '/admin/empresas/' + empId + '/clientes?q=' + encodeURIComponent(q || '');
+                return '/clientes?q=' + encodeURIComponent(q || '');
+            },
+            formatItem: function(item) { return item.nome || ''; },
+            valueKey: 'id',
+            placeholder: 'Buscar cliente...',
+            onSelect: function() { loadAgendaDia(); }
+        });
+    } else {
+        site.initAutocomplete({
+            input: '#filterCliente',
+            hidden: '#filterClienteId',
+            url: '/clientes',
+            formatItem: function(item) { return item.nome || ''; },
+            valueKey: 'id',
+            placeholder: 'Buscar cliente...',
+            onSelect: function() { loadAgendaDia(); }
+        });
+    }
 
     $('#btnNovoAgendamento').on('click', function() {
         loadSelects();
@@ -110,6 +182,10 @@ $(function() {
         if (!clienteId || !servicoId || !dataHora) return;
         var dataHoraInicio = new Date(dataHora).toISOString();
         var payload = { clienteId: clienteId, servicoId: servicoId, dataHoraInicio: dataHoraInicio, origem: 'Manual' };
+        if (site.isAdminSistema()) {
+            var empId = ($('#filterEmpresaId').val() || '').trim();
+            if (empId) payload.empresaId = empId;
+        }
         var $alert = $('#alertFormAgendamento').addClass('d-none').empty();
         $('#btnSalvarAgendamento').prop('disabled', true);
         site.apiPost('/agendamentos', payload)

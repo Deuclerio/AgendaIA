@@ -1,0 +1,178 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card card-cf">
+            <div class="card-header text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-person-plus me-2"></i>Criar Conta</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+                <div id="alertSucesso" class="alert alert-success d-none"></div>
+                <form id="formCadastro">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nome" class="form-label">Nome completo *</label>
+                            <input type="text" class="form-control" id="nome" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">E-mail *</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="telefone" class="form-label">Telefone *</label>
+                            <input type="tel" class="form-control" id="telefone" required placeholder="(00) 00000-0000" data-mask="telefone" maxlength="15">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="tipoPessoa" class="form-label">Tipo *</label>
+                            <select class="form-select" id="tipoPessoa" required>
+                                <option value="0">Pessoa Física</option>
+                                <option value="1">Pessoa Jurídica</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="camposPF">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="cpf" class="form-label">CPF *</label>
+                                <input type="text" class="form-control" id="cpf" placeholder="000.000.000-00">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="dataNascimento" class="form-label">Data de Nascimento</label>
+                                <input type="date" class="form-control" id="dataNascimento">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="camposPJ" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="cnpj" class="form-label">CNPJ *</label>
+                                <input type="text" class="form-control" id="cnpj" placeholder="00.000.000/0000-00">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="razaoSocial" class="form-label">Razão Social *</label>
+                                <input type="text" class="form-control" id="razaoSocial">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="senha" class="form-label">Senha *</label>
+                            <input type="password" class="form-control" id="senha" required minlength="6">
+                            <small class="text-muted">Mínimo 6 caracteres</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="confirmarSenha" class="form-label">Confirmar Senha *</label>
+                            <input type="password" class="form-control" id="confirmarSenha" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="aceitarTermos" required>
+                            <label class="form-check-label" for="aceitarTermos">
+                                Li e aceito os <a href="/termos-de-uso" target="_blank">Termos de Uso</a> e a 
+                                <a href="/politica-de-privacidade" target="_blank">Política de Privacidade</a> *
+                            </label>
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-cf-primary btn-lg" id="btnCadastrar">
+                            <i class="bi bi-person-plus me-2"></i>Criar Conta
+                        </button>
+                    </div>
+                </form>
+                <hr>
+                <div class="text-center">
+                    <span class="text-muted">Já tem conta?</span>
+                    <a href="/portal/login" class="text-decoration-none ms-1">Fazer login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    if (cfIsLogado()) {
+        window.location.href = '/portal';
+        return;
+    }
+    if (typeof masks !== 'undefined') masks.initMasks(document);
+
+    $('#tipoPessoa').on('change', function() {
+        if ($(this).val() === '1') {
+            $('#camposPF').hide();
+            $('#camposPJ').show();
+            $('#cpf').prop('required', false);
+            $('#cnpj, #razaoSocial').prop('required', true);
+        } else {
+            $('#camposPF').show();
+            $('#camposPJ').hide();
+            $('#cpf').prop('required', true);
+            $('#cnpj, #razaoSocial').prop('required', false);
+        }
+    });
+
+    $('#formCadastro').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnCadastrar');
+        $('#alertErro, #alertSucesso').addClass('d-none');
+
+        if ($('#senha').val() !== $('#confirmarSenha').val()) {
+            $('#alertErro').removeClass('d-none').text('As senhas não conferem.');
+            return;
+        }
+
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Cadastrando...');
+
+        try {
+            const tipoPessoa = parseInt($('#tipoPessoa').val());
+            var telefoneVal = $('#telefone').val().trim();
+            if (typeof masks !== 'undefined' && masks.unmaskTelefone) telefoneVal = masks.unmaskTelefone(telefoneVal);
+            const body = {
+                nome: $('#nome').val().trim(),
+                email: $('#email').val().trim(),
+                telefone: telefoneVal,
+                senha: $('#senha').val(),
+                tipoPessoa: tipoPessoa,
+                aceitouTermosUso: $('#aceitarTermos').is(':checked'),
+                aceitouPoliticaPrivacidade: $('#aceitarTermos').is(':checked')
+            };
+
+            if (tipoPessoa === 0) {
+                body.cpf = $('#cpf').val().trim();
+                body.dataNascimento = $('#dataNascimento').val() || null;
+            } else {
+                body.cnpj = $('#cnpj').val().trim();
+                body.razaoSocial = $('#razaoSocial').val().trim();
+            }
+
+            const resp = await fetch(CF_AUTH + '/registrar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.erro || 'Erro ao cadastrar');
+            }
+            $('#alertSucesso').removeClass('d-none').html(`
+                <i class="bi bi-check-circle me-2"></i>
+                ${data.mensagem}<br>
+                <a href="/portal/login" class="alert-link">Clique aqui para fazer login</a>
+            `);
+            $('#formCadastro')[0].reset();
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-person-plus me-2"></i>Criar Conta');
+        }
+    });
+});
+</script>
+}

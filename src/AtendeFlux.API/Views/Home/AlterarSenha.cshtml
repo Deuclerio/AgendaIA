@@ -1,0 +1,71 @@
+@{
+    ViewData["HideNav"] = true;
+}
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
+    <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-shield-lock text-primary" style="font-size: 3rem;"></i>
+                <h4 class="mt-2">Alterar senha</h4>
+                <p class="text-muted small">Por segurança, você precisa alterar sua senha antes de continuar.</p>
+            </div>
+            <form id="formAlterarSenha">
+                <div class="mb-3">
+                    <label for="senhaAtual" class="form-label">Senha atual</label>
+                    <input type="password" class="form-control" id="senhaAtual" name="senhaAtual" required />
+                </div>
+                <div class="mb-3">
+                    <label for="novaSenha" class="form-label">Nova senha</label>
+                    <input type="password" class="form-control" id="novaSenha" name="novaSenha" required minlength="6" />
+                </div>
+                <div class="mb-3">
+                    <label for="confirmarSenha" class="form-label">Confirmar nova senha</label>
+                    <input type="password" class="form-control" id="confirmarSenha" name="confirmarSenha" required minlength="6" />
+                </div>
+                <div id="alertAlterar" class="alert alert-danger d-none" role="alert"></div>
+                <button type="submit" class="btn btn-primary w-100" id="btnAlterar">
+                    <span class="btn-text">Alterar senha</span>
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    if (!site.getToken()) {
+        window.location.href = '@Url.Action("Index", "Home")';
+        return;
+    }
+    $('#formAlterarSenha').on('submit', function(e) {
+        e.preventDefault();
+        var nova = $('#novaSenha').val(), conf = $('#confirmarSenha').val();
+        if (nova !== conf) {
+            $('#alertAlterar').text('As senhas não coincidem.').removeClass('d-none');
+            return;
+        }
+        var $btn = $('#btnAlterar'), $alert = $('#alertAlterar');
+        $alert.addClass('d-none').empty();
+        $btn.prop('disabled', true).find('.btn-text').addClass('d-none').end().find('.spinner-border').removeClass('d-none');
+        site.apiPost('/auth/troca-senha', {
+            senhaAtual: $('#senhaAtual').val(),
+            novaSenha: nova
+        })
+            .then(function() {
+                if (site.getRole() === 'AdminSistema') {
+                    window.location.href = '/Admin/Admin/Dashboard';
+                } else {
+                    window.location.href = '@Url.Action("Dashboard", "Home")';
+                }
+            })
+            .fail(function(xhr) {
+                $btn.prop('disabled', false).find('.btn-text').removeClass('d-none').end().find('.spinner-border').addClass('d-none');
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao alterar senha. Verifique a senha atual.';
+                $alert.text(msg).removeClass('d-none');
+            });
+    });
+});
+</script>
+}

@@ -41,8 +41,6 @@ var app = builder.Build();
 
 app.UseIpRateLimiting();
 app.UseClientRateLimiting();
-app.UseMiddleware<TenantContextMiddleware>();
-app.UseMiddleware<EmpresaBloqueioMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -54,6 +52,9 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<AdminAreaAuthorizationMiddleware>();
+app.UseMiddleware<TenantContextMiddleware>();
+app.UseMiddleware<EmpresaBloqueioMiddleware>();
 app.MapControllers();
 app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Admin}/{action=Dashboard}/{id?}");
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
@@ -66,31 +67,20 @@ RecurringJob.AddOrUpdate<RiscoDesistenciaJob>("risco-desistencia", j => j.Avalia
 RecurringJob.AddOrUpdate<AberturaDinamicaJob>("abertura-dinamica", j => j.ProcessarBuracosEEncaixesAsync(), "*/30 * * * *");
 RecurringJob.AddOrUpdate<TrialExpiracaoJob>("trial-expiracao", j => j.ProcessarExpiracaoTrialAsync(), Cron.Daily);
 
+// Migrations são aplicadas apenas pelo administrador em Admin > Migrations (menu).
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AtendeFluxDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    const int maxRetries = 30;
-    const int delayMs = 2000;
-    for (var i = 0; i < maxRetries; i++)
-    {
-        try
-        {
-            await db.Database.MigrateAsync();
-            logger.LogInformation("Migrations aplicadas com sucesso.");
-            break;
-        }
-        catch (Exception ex) when (i < maxRetries - 1)
-        {
-            logger.LogWarning(ex, "Aguardando banco (tentativa {Attempt}/{Max}). Repetindo em {Delay}ms.", i + 1, maxRetries, delayMs);
-            await Task.Delay(delayMs);
-        }
-    }
 
     var ipPolicyStore = scope.ServiceProvider.GetRequiredService<IIpPolicyStore>();
     await ipPolicyStore.SeedAsync();
     var clientPolicyStore = scope.ServiceProvider.GetRequiredService<IClientPolicyStore>();
     await clientPolicyStore.SeedAsync();
+
+    await SeedData.SeedDefaultUserIfEmptyAsync(db, CancellationToken.None);
+    logger.LogInformation("Seed de usuário default verificado.");
 }
 
 app.Run();

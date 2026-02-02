@@ -1,30 +1,99 @@
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Clientes</h1>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCliente" id="btnNovoCliente"><i class="bi bi-plus-lg"></i> Novo cliente</button>
+@section Styles {
+<style>
+    .clientes-page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+    .clientes-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; flex: 1; min-width: 0; justify-content: flex-end; }
+    .clientes-filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; background: #f8f9fa; border-radius: 12px; border: 1px solid #e9ecef; }
+    .clientes-filters-bar .input-group { border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); border: 1px solid #dee2e6; transition: border-color .2s, box-shadow .2s; width: 220px; }
+    .clientes-filters-bar .input-group:focus-within { border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13,110,253,.15); }
+    .clientes-filters-bar .input-group-text { background: #fff; border: none; color: #6c757d; padding: 0.5rem 0.75rem; border-radius: 8px 0 0 8px; }
+    .clientes-filters-bar .form-control { border: none; padding: 0.5rem 0.75rem; font-size: 0.9rem; border-radius: 0 8px 8px 0; }
+    .clientes-filters-bar .form-control:focus { box-shadow: none; outline: none; }
+    .clientes-filters-bar select.form-select { border-radius: 8px; font-size: 0.9rem; padding: 0.5rem 0.75rem; width: 160px; border: 1px solid #dee2e6; background: #fff; }
+    .clientes-filters-bar .btn-outline-secondary { border-radius: 8px; flex-shrink: 0; }
+    .clientes-filters-bar .filter-divider { width: 1px; height: 28px; background: #dee2e6; margin: 0 0.15rem; flex-shrink: 0; }
+    .btn-novo-cliente { border-radius: 10px; padding: 0.5rem 1.25rem; font-weight: 500; box-shadow: 0 2px 4px rgba(13,110,253,.25); flex-shrink: 0; }
+    .card.clientes-card { border-radius: 12px; border: none; overflow: hidden; }
+    .clientes-card .table { margin-bottom: 0; }
+    .clientes-card .table thead th { font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .02em; color: #495057; padding: 0.85rem 1rem; border-bottom-width: 2px; }
+    .clientes-card .table tbody td { padding: 0.85rem 1rem; vertical-align: middle; }
+    .clientes-card .table-hover tbody tr:hover { background-color: rgba(13,110,253,.04); }
+    .clientes-card .table tbody tr.tr-clicavel { cursor: pointer; }
+</style>
+}
+<div class="clientes-page-header">
+    <h1 class="h4 mb-0 fw-bold text-dark"><i class="bi bi-people me-2 text-primary"></i>Clientes</h1>
+    <div class="clientes-toolbar">
+        <div class="clientes-filters-bar">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="filterClienteNome" placeholder="Nome ou e-mail..." autocomplete="off" />
+            </div>
+            <span class="filter-divider" aria-hidden="true"></span>
+            <select class="form-select" id="filterTipoPessoa" title="Filtrar por tipo">
+                <option value="">Tipo: Todos</option>
+                <option value="0">Pessoa Física</option>
+                <option value="1">Pessoa Jurídica</option>
+            </select>
+            <select class="form-select" id="filterTermos" title="Filtrar por aceite de termos">
+                <option value="">Termos: Todos</option>
+                <option value="true">Termos aceitos</option>
+                <option value="false">Termos pendentes</option>
+            </select>
+            <span class="filter-divider" aria-hidden="true"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLimparFiltros" title="Limpar filtros">
+                <i class="bi bi-x-circle me-1"></i> Limpar
+            </button>
+        </div>
+        <button type="button" class="btn btn-primary btn-novo-cliente" data-bs-toggle="modal" data-bs-target="#modalCliente" id="btnNovoCliente">
+            <i class="bi bi-plus-lg me-1"></i> Novo cliente
+        </button>
+    </div>
 </div>
 <div id="alertClientes" class="alert d-none mb-3" role="alert"></div>
-<div class="card shadow-sm">
+<div class="card shadow-sm clientes-card">
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
+                        <th>Tipo</th>
                         <th>Nome</th>
                         <th>Telefone</th>
                         <th>E-mail</th>
+                        <th>CPF/CNPJ</th>
+                        <th>Termos</th>
                         <th width="100"></th>
                     </tr>
                 </thead>
                 <tbody id="tbodyClientes">
-                    <tr><td colspan="4" class="text-center text-muted">Carregando...</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted">Carregando...</td></tr>
                 </tbody>
             </table>
         </div>
     </div>
 </div>
 
+<!-- Modal Visualizar Cliente (somente leitura) -->
+<div class="modal fade" id="modalVisualizarCliente" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-eye me-2"></i>Visualizar cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalVisualizarClienteBody">
+                <div class="text-center py-4"><span class="spinner-border text-primary" role="status"></span></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary" id="btnEditarFromVisualizar"><i class="bi bi-pencil me-1"></i>Editar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="modalCliente" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalClienteTitle">Novo cliente</h5>
@@ -34,16 +103,97 @@
                 <div class="modal-body">
                     <input type="hidden" id="clienteId" name="id" />
                     <div class="mb-3">
+                        <label class="form-label">Tipo de cliente</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipoPessoa" id="tipoPessoaFisica" value="0" checked />
+                                <label class="form-check-label" for="tipoPessoaFisica">Pessoa Física</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipoPessoa" id="tipoPessoaJuridica" value="1" />
+                                <label class="form-check-label" for="tipoPessoaJuridica">Pessoa Jurídica</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
                         <label for="clienteNome" class="form-label">Nome *</label>
-                        <input type="text" class="form-control" id="clienteNome" name="nome" required />
+                        <input type="text" class="form-control" id="clienteNome" name="nome" required placeholder="Nome completo (PF) ou Nome fantasia (PJ)" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="clienteTelefone" class="form-label">Telefone</label>
+                            <input type="text" class="form-control" id="clienteTelefone" name="telefone" placeholder="(00) 00000-0000" data-mask="telefone" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="clienteEmail" class="form-label">E-mail</label>
+                            <input type="email" class="form-control" id="clienteEmail" name="email" />
+                        </div>
+                    </div>
+                    <div id="camposPessoaFisica" class="campos-tipo">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="clienteCpf" class="form-label">CPF</label>
+                                <input type="text" class="form-control" id="clienteCpf" name="cpf" placeholder="000.000.000-00" data-mask="cpf" maxlength="14" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="clienteDataNascimento" class="form-label">Data de nascimento</label>
+                                <input type="date" class="form-control" id="clienteDataNascimento" name="dataNascimento" />
+                            </div>
+                        </div>
+                    </div>
+                    <div id="camposPessoaJuridica" class="campos-tipo d-none">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="clienteCnpj" class="form-label">CNPJ</label>
+                                <input type="text" class="form-control" id="clienteCnpj" name="cnpj" placeholder="00.000.000/0000-00" data-mask="cnpj" maxlength="18" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="clienteRazaoSocial" class="form-label">Razão social</label>
+                                <input type="text" class="form-control" id="clienteRazaoSocial" name="razaoSocial" placeholder="Razão social da empresa" />
+                            </div>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label for="clienteTelefone" class="form-label">Telefone</label>
-                        <input type="text" class="form-control" id="clienteTelefone" name="telefone" placeholder="(00) 00000-0000" />
+                        <label class="form-label d-block"><i class="bi bi-geo-alt me-1 text-muted"></i> Endereço</label>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label for="clienteCep" class="form-label small text-muted">CEP</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control" id="clienteCep" name="cep" placeholder="00000-000" data-mask="cep" maxlength="9" />
+                                    <span class="input-group-text bg-light" id="cepLoading" style="display:none;"><span class="spinner-border spinner-border-sm" role="status"></span></span>
+                                </div>
+                                <small class="text-muted">Digite o CEP e o endereço será preenchido automaticamente</small>
+                            </div>
+                            <div class="col-md-5">
+                                <label for="clienteLogradouro" class="form-label small text-muted">Logradouro</label>
+                                <input type="text" class="form-control" id="clienteLogradouro" name="logradouro" placeholder="Rua, avenida, etc." />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="clienteNumero" class="form-label small text-muted">Número</label>
+                                <input type="text" class="form-control" id="clienteNumero" name="numero" placeholder="Nº" />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="clienteComplemento" class="form-label small text-muted">Complemento</label>
+                                <input type="text" class="form-control" id="clienteComplemento" name="complemento" placeholder="Apto, sala" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="clienteBairro" class="form-label small text-muted">Bairro</label>
+                                <input type="text" class="form-control" id="clienteBairro" name="bairro" placeholder="Bairro" />
+                            </div>
+                            <div class="col-md-5">
+                                <label for="clienteCidade" class="form-label small text-muted">Cidade</label>
+                                <input type="text" class="form-control" id="clienteCidade" name="cidade" placeholder="Cidade" />
+                            </div>
+                            <div class="col-md-1">
+                                <label for="clienteUf" class="form-label small text-muted">UF</label>
+                                <input type="text" class="form-control text-uppercase" id="clienteUf" name="uf" placeholder="UF" maxlength="2" />
+                            </div>
+                        </div>
+                        <input type="hidden" id="clienteEndereco" name="endereco" />
                     </div>
                     <div class="mb-3">
-                        <label for="clienteEmail" class="form-label">E-mail</label>
-                        <input type="email" class="form-control" id="clienteEmail" name="email" />
+                        <label for="clienteObservacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="clienteObservacoes" name="observacoes" rows="3" placeholder="Anotações sobre o cliente"></textarea>
                     </div>
                     <div id="alertFormCliente" class="alert alert-danger d-none"></div>
                 </div>
@@ -65,38 +215,203 @@ $(function() {
         var a = $('#alertClientes');
         a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
     }
+    function tipoPessoaLabel(tipo) {
+        return tipo === 1 ? 'PJ' : 'PF';
+    }
+    function docCliente(c) {
+        if (c.tipoPessoa === 1) return c.cnpj || '-';
+        return c.cpf || '-';
+    }
+    function toggleCamposTipo() {
+        var isPj = $('#tipoPessoaJuridica').is(':checked');
+        $('#camposPessoaFisica').toggleClass('d-none', isPj);
+        $('#camposPessoaJuridica').toggleClass('d-none', !isPj);
+        if (isPj) {
+            $('#clienteCpf').val('');
+            $('#clienteDataNascimento').val('');
+        } else {
+            $('#clienteCnpj').val('');
+            $('#clienteRazaoSocial').val('');
+        }
+    }
+    function buildFiltrosQuery() {
+        var q = ($('#filterClienteNome').val() || '').trim();
+        var tipo = $('#filterTipoPessoa').val();
+        var termos = $('#filterTermos').val();
+        var params = [];
+        if (q) params.push('q=' + encodeURIComponent(q));
+        if (tipo !== '' && tipo !== undefined) params.push('tipoPessoa=' + tipo);
+        if (termos !== '' && termos !== undefined) params.push('termosAceitos=' + encodeURIComponent(termos));
+        return params.length ? '?' + params.join('&') : '';
+    }
     function loadClientes() {
-        site.apiGet('/clientes').done(function(data) {
+        var url = '/clientes' + buildFiltrosQuery();
+        site.apiGet(url).done(function(data) {
             var tbody = $('#tbodyClientes');
             if (!data || data.length === 0) {
-                tbody.html('<tr><td colspan="4" class="text-center text-muted">Nenhum cliente cadastrado.</td></tr>');
+                tbody.html('<tr><td colspan="7" class="text-center text-muted">Nenhum cliente encontrado.</td></tr>');
                 return;
             }
             tbody.html(data.map(function(c) {
-                return '<tr><td>' + (c.nome || '') + '</td><td>' + (c.telefone || '-') + '</td><td>' + (c.email || '-') + '</td><td><button type="button" class="btn btn-sm btn-outline-primary editar-cliente" data-id="' + c.id + '">Editar</button></td></tr>';
+                var termosStatus = '';
+                if (c.aceitouTermosUso && c.aceitouPoliticaPrivacidade) {
+                    termosStatus = '<span class="badge bg-success" title="Aceito em ' + (c.dataAceitacaoTermosUso ? new Date(c.dataAceitacaoTermosUso).toLocaleDateString('pt-BR') : '') + '"><i class="bi bi-check-circle-fill"></i> Aceito</span>';
+                } else {
+                    termosStatus = '<button type="button" class="btn btn-sm btn-outline-warning copiar-link-termos" data-id="' + c.id + '" title="Copiar link para aceitar termos"><i class="bi bi-link-45deg"></i></button>';
+                }
+                var tipoBadge = '<span class="badge bg-secondary">' + tipoPessoaLabel(c.tipoPessoa) + '</span>';
+                return '<tr class="tr-clicavel" data-id="' + c.id + '"><td>' + tipoBadge + '</td><td class="fw-medium">' + (c.nome || '') + '</td><td>' + (c.telefone || '-') + '</td><td>' + (c.email || '-') + '</td><td>' + docCliente(c) + '</td><td>' + termosStatus + '</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary editar-cliente" data-id="' + c.id + '"><i class="bi bi-pencil me-1"></i>Editar</button></td></tr>';
             }).join(''));
-        }).fail(function() { $('#tbodyClientes').html('<tr><td colspan="4" class="text-center text-danger">Erro ao carregar clientes.</td></tr>'); });
+        }).fail(function() { $('#tbodyClientes').html('<tr><td colspan="7" class="text-center text-danger">Erro ao carregar clientes.</td></tr>'); });
     }
+    $('#filterClienteNome').on('input', function() { loadClientes(); });
+    $('#filterTipoPessoa, #filterTermos').on('change', function() { loadClientes(); });
+    $('#btnLimparFiltros').on('click', function() {
+        $('#filterClienteNome').val('');
+        $('#filterTipoPessoa').val('');
+        $('#filterTermos').val('');
+        loadClientes();
+    });
+    var ENDERECO_SEP = ' | ';
+    function montarEndereco() {
+        var parts = [$('#clienteLogradouro').val(), $('#clienteNumero').val(), $('#clienteComplemento').val(), $('#clienteBairro').val(), $('#clienteCidade').val(), $('#clienteUf').val(), $('#clienteCep').val()];
+        var end = parts.filter(Boolean).join(ENDERECO_SEP);
+        return end || null;
+    }
+    function parseEndereco(endereco) {
+        if (!endereco || typeof endereco !== 'string') return {};
+        if (endereco.indexOf(ENDERECO_SEP) >= 0) {
+            var p = endereco.split(ENDERECO_SEP);
+            return { logradouro: p[0] || '', numero: p[1] || '', complemento: p[2] || '', bairro: p[3] || '', cidade: p[4] || '', uf: p[5] || '', cep: p[6] || '' };
+        }
+        return { logradouro: endereco, numero: '', complemento: '', bairro: '', cidade: '', uf: '', cep: '' };
+    }
+    function limparCamposEndereco() {
+        $('#clienteCep,#clienteLogradouro,#clienteNumero,#clienteComplemento,#clienteBairro,#clienteCidade,#clienteUf').val('');
+    }
+    $('#clienteCep').on('blur input', function() {
+        var cep = typeof masks !== 'undefined' ? masks.unmaskCep(this.value) : (this.value || '').replace(/\D/g, '');
+        if (cep.length !== 8) return;
+        var $loading = $('#cepLoading');
+        $loading.show();
+        $.getJSON('https://viacep.com.br/ws/' + cep + '/json/')
+            .done(function(data) {
+                if (data.erro) return;
+                $('#clienteLogradouro').val(data.logradouro || '');
+                $('#clienteBairro').val(data.bairro || '');
+                $('#clienteCidade').val(data.localidade || '');
+                $('#clienteUf').val((data.uf || '').toUpperCase());
+                $('#clienteNumero').focus();
+            })
+            .fail(function() { /* CEP não encontrado, silencioso */ })
+            .always(function() { $loading.hide(); });
+    });
+
+    $('input[name="tipoPessoa"]').on('change', toggleCamposTipo);
     $('#btnNovoCliente').on('click', function() {
         $('#modalClienteTitle').text('Novo cliente');
         $('#formCliente')[0].reset();
         $('#clienteId').val('');
+        $('#tipoPessoaFisica').prop('checked', true);
+        toggleCamposTipo();
+        limparCamposEndereco();
     });
-    $('#tbodyClientes').on('click', '.editar-cliente', function() {
+    function preencherModalVisualizar(c) {
+        var end = parseEndereco(c.endereco);
+        var enderecoStr = [end.logradouro, end.numero, end.complemento, end.bairro, end.cidade, end.uf, end.cep].filter(Boolean).join(', ') || '-';
+        var termosStr = (c.aceitouTermosUso && c.aceitouPoliticaPrivacidade)
+            ? 'Sim' + (c.dataAceitacaoTermosUso ? ' (em ' + new Date(c.dataAceitacaoTermosUso).toLocaleDateString('pt-BR') + ')' : '')
+            : 'Não';
+        var body = '<div class="row g-3">' +
+            '<div class="col-md-6"><strong>Tipo:</strong> ' + tipoPessoaLabel(c.tipoPessoa) + '</div>' +
+            '<div class="col-md-6"><strong>Nome:</strong> ' + (c.nome || '-') + '</div>' +
+            '<div class="col-md-6"><strong>Telefone:</strong> ' + (c.telefone || '-') + '</div>' +
+            '<div class="col-md-6"><strong>E-mail:</strong> ' + (c.email || '-') + '</div>' +
+            '<div class="col-md-6"><strong>CPF:</strong> ' + (c.tipoPessoa !== 1 ? (c.cpf || '-') : '-') + '</div>' +
+            '<div class="col-md-6"><strong>Data nasc.:</strong> ' + (c.tipoPessoa !== 1 && c.dataNascimento ? new Date(c.dataNascimento).toLocaleDateString('pt-BR') : '-') + '</div>' +
+            '<div class="col-md-6"><strong>CNPJ:</strong> ' + (c.tipoPessoa === 1 ? (c.cnpj || '-') : '-') + '</div>' +
+            '<div class="col-md-6"><strong>Razão social:</strong> ' + (c.tipoPessoa === 1 ? (c.razaoSocial || '-') : '-') + '</div>' +
+            '<div class="col-12"><strong>Endereço:</strong> ' + enderecoStr + '</div>' +
+            '<div class="col-12"><strong>Termos aceitos:</strong> ' + termosStr + '</div>' +
+            (c.observacoes ? '<div class="col-12"><strong>Observações:</strong><br/><span class="text-muted">' + (c.observacoes || '').replace(/</g, '&lt;') + '</span></div>' : '') +
+            '</div>';
+        $('#modalVisualizarClienteBody').html(body);
+        $('#modalVisualizarCliente').data('clienteId', c.id);
+    }
+    $('#tbodyClientes').on('click', 'tr.tr-clicavel', function(e) {
+        if ($(e.target).closest('button').length) return;
+        var id = $(this).data('id');
+        if (!id) return;
+        $('#modalVisualizarClienteBody').html('<div class="text-center py-4"><span class="spinner-border text-primary" role="status"></span></div>');
+        new bootstrap.Modal(document.getElementById('modalVisualizarCliente')).show();
+        site.apiGet('/clientes/' + id).done(function(c) {
+            preencherModalVisualizar(c);
+        }).fail(function() {
+            $('#modalVisualizarClienteBody').html('<div class="alert alert-danger">Erro ao carregar dados do cliente.</div>');
+        });
+    });
+    $('#btnEditarFromVisualizar').on('click', function() {
+        var id = $('#modalVisualizarCliente').data('clienteId');
+        if (id) {
+            bootstrap.Modal.getInstance(document.getElementById('modalVisualizarCliente')).hide();
+            $('.editar-cliente[data-id="' + id + '"]').trigger('click');
+        }
+    });
+    $('#tbodyClientes').on('click', '.editar-cliente', function(e) {
+        e.stopPropagation();
         var id = $(this).data('id');
         site.apiGet('/clientes/' + id).done(function(c) {
             $('#modalClienteTitle').text('Editar cliente');
             $('#clienteId').val(c.id);
+            $('input[name="tipoPessoa"][value="' + (c.tipoPessoa === 1 ? '1' : '0') + '"]').prop('checked', true);
+            toggleCamposTipo();
             $('#clienteNome').val(c.nome);
-            $('#clienteTelefone').val(c.telefone || '');
+            $('#clienteTelefone').val(c.telefone && typeof masks !== 'undefined' ? masks.maskTelefone(c.telefone) : (c.telefone || ''));
             $('#clienteEmail').val(c.email || '');
+            $('#clienteCpf').val(c.cpf && typeof masks !== 'undefined' ? masks.maskCpf(c.cpf) : (c.cpf || ''));
+            $('#clienteDataNascimento').val(c.dataNascimento ? c.dataNascimento.split('T')[0] : '');
+            $('#clienteCnpj').val(c.cnpj && typeof masks !== 'undefined' ? masks.maskCnpj(c.cnpj) : (c.cnpj || ''));
+            $('#clienteRazaoSocial').val(c.razaoSocial || '');
+            var end = parseEndereco(c.endereco);
+            $('#clienteCep').val(end.cep && typeof masks !== 'undefined' ? masks.maskCep(end.cep) : (end.cep || ''));
+            $('#clienteLogradouro').val(end.logradouro || '');
+            $('#clienteNumero').val(end.numero || '');
+            $('#clienteComplemento').val(end.complemento || '');
+            $('#clienteBairro').val(end.bairro || '');
+            $('#clienteCidade').val(end.cidade || '');
+            $('#clienteUf').val(end.uf || '');
+            $('#clienteObservacoes').val(c.observacoes || '');
             $('#modalCliente').modal('show');
+        });
+    });
+    $('#tbodyClientes').on('click', '.copiar-link-termos', function(e) {
+        e.stopPropagation();
+        var id = $(this).data('id');
+        var empresaId = site.getEmpresaId();
+        var link = window.location.origin + '/cliente/aceitar-termos?empresaId=' + empresaId + '&clienteId=' + id;
+        navigator.clipboard.writeText(link).then(function() {
+            showAlert('Link copiado! Envie este link para o cliente aceitar os termos.', false);
+        }).catch(function() {
+            prompt('Copie este link:', link);
         });
     });
     $('#formCliente').on('submit', function(e) {
         e.preventDefault();
         var id = $('#clienteId').val();
-        var payload = { nome: $('#clienteNome').val(), telefone: $('#clienteTelefone').val() || null, email: $('#clienteEmail').val() || null };
+        var tipoPj = $('#tipoPessoaJuridica').is(':checked');
+        var dataNasc = $('#clienteDataNascimento').val();
+        var payload = {
+            tipoPessoa: tipoPj ? 1 : 0,
+            nome: $('#clienteNome').val(),
+            telefone: $('#clienteTelefone').val() || null,
+            email: $('#clienteEmail').val() || null,
+            cpf: tipoPj ? null : ($('#clienteCpf').val() || null),
+            dataNascimento: tipoPj ? null : (dataNasc ? dataNasc + 'T00:00:00' : null),
+            cnpj: tipoPj ? ($('#clienteCnpj').val() || null) : null,
+            razaoSocial: tipoPj ? ($('#clienteRazaoSocial').val() || null) : null,
+            endereco: montarEndereco(),
+            observacoes: $('#clienteObservacoes').val() || null
+        };
         var alertEl = $('#alertFormCliente').addClass('d-none').empty();
         $('#btnSalvarCliente').prop('disabled', true);
         var req = id ? site.apiPut('/clientes/' + id, payload) : site.apiPost('/clientes', payload);

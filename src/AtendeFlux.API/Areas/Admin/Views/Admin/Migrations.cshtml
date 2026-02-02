@@ -1,0 +1,125 @@
+@{
+    ViewData["Title"] = "Migrations";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-database-gear me-2"></i> Migrations</h1>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnAtualizarMigrations" title="Atualizar lista">
+            <i class="bi bi-arrow-clockwise me-1"></i> Atualizar
+        </button>
+        <button type="button" class="btn btn-primary" id="btnAplicarMigrations" title="Forçar execução de todas as migrations pendentes no banco">
+            <i class="bi bi-play-fill me-1"></i> Executar migrations pendentes
+        </button>
+    </div>
+</div>
+<p class="text-muted small mb-4">
+    Visualize todas as migrations <strong>já executadas</strong> no banco e as <strong>pendentes</strong>. 
+    Use o botão <strong>Executar migrations pendentes</strong> para forçar a aplicação das migrations que ainda não foram rodadas.
+</p>
+<div id="alertMigrations" class="alert d-none mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-check-circle text-success me-1"></i> Migrations já executadas</h6>
+                <span class="badge bg-success" id="countAplicadas">0</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 380px;">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>#</th><th>Migration ID</th></tr>
+                        </thead>
+                        <tbody id="listaAplicadas">
+                            <tr><td colspan="2" class="text-center text-muted">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white small text-muted">
+                Lista de todas as migrations que já foram aplicadas no banco (tabela __EFMigrationsHistory).
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-clock-history text-warning me-1"></i> Migrations pendentes</h6>
+                <span class="badge bg-warning text-dark" id="countPendentes">0</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 380px;">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>#</th><th>Migration ID</th></tr>
+                        </thead>
+                        <tbody id="listaPendentes">
+                            <tr><td colspan="2" class="text-center text-muted">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white small text-muted">
+                    Migrations que ainda não foram executadas. Clique em <strong>Executar migrations pendentes</strong> para forçar a aplicação no banco.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    function showAlert(msg, isError) {
+        var a = $('#alertMigrations');
+        a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+    function loadMigrations() {
+        site.apiGet('/admin/migrations')
+            .done(function(data) {
+                var aplicadas = data.aplicadas || [];
+                var pendentes = data.pendentes || [];
+                $('#countAplicadas').text(aplicadas.length);
+                $('#countPendentes').text(pendentes.length);
+                var tbodyA = $('#listaAplicadas');
+                var tbodyP = $('#listaPendentes');
+                if (aplicadas.length === 0) {
+                    tbodyA.html('<tr><td colspan="2" class="text-center text-muted">Nenhuma migration aplicada.</td></tr>');
+                } else {
+                    tbodyA.html(aplicadas.map(function(m, i) { return '<tr><td class="text-muted">' + (i + 1) + '</td><td><code>' + m + '</code></td></tr>'; }).join(''));
+                }
+                if (pendentes.length === 0) {
+                    tbodyP.html('<tr><td colspan="2" class="text-center text-muted">Nenhuma migration pendente.</td></tr>');
+                } else {
+                    tbodyP.html(pendentes.map(function(m, i) { return '<tr><td class="text-muted">' + (i + 1) + '</td><td><code>' + m + '</code></td></tr>'; }).join(''));
+                }
+            })
+            .fail(function() {
+                $('#listaAplicadas').html('<tr><td colspan="2" class="text-center text-danger">Erro ao carregar.</td></tr>');
+                $('#listaPendentes').html('<tr><td colspan="2" class="text-center text-danger">Erro ao carregar.</td></tr>');
+                showAlert('Erro ao carregar migrations.', true);
+            });
+    }
+    $('#btnAtualizarMigrations').on('click', function() { loadMigrations(); });
+    $('#btnAplicarMigrations').on('click', function() {
+        var btn = $(this);
+        btn.prop('disabled', true);
+        site.apiPost('/admin/migrations/aplicar', {})
+            .done(function(aplicadas) {
+                if (aplicadas && aplicadas.length > 0) {
+                    showAlert('Migrations aplicadas: ' + aplicadas.join(', '), false);
+                } else {
+                    showAlert('Nenhuma migration pendente para aplicar.', false);
+                }
+                loadMigrations();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao aplicar migrations.';
+                showAlert(msg, true);
+            })
+            .always(function() { btn.prop('disabled', false); });
+    });
+    loadMigrations();
+});
+</script>
+}

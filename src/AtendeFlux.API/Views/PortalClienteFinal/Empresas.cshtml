@@ -1,0 +1,244 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<h2 class="mb-4"><i class="bi bi-search me-2"></i>Buscar Empresas</h2>
+
+<div class="card card-cf mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="filtroSegmento" class="form-label">Segmento</label>
+                <select class="form-select" id="filtroSegmento">
+                    <option value="">Todos os segmentos</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="filtroBusca" class="form-label">Buscar por nome</label>
+                <div class="position-relative" id="autocompleteWrap">
+                    <input type="text" class="form-control" id="filtroBusca" placeholder="Digite para buscar (autocomplete)..." autocomplete="off">
+                    <div id="autocompleteList" class="list-group position-absolute w-100 shadow-sm" style="top: 100%; left: 0; z-index: 1050; max-height: 280px; overflow-y: auto; display: none;"></div>
+                </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-cf-primary w-100" id="btnBuscar">
+                    <i class="bi bi-search me-1"></i> Buscar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="listaEmpresas" class="row g-3">
+    <div class="col-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted">Carregando empresas...</p>
+    </div>
+</div>
+
+<div id="paginacaoContainer" class="d-none mt-4">
+    <nav aria-label="Navegação de páginas">
+        <ul class="pagination justify-content-center flex-wrap" id="paginacao"></ul>
+    </nav>
+    <p class="text-center text-muted small mb-0" id="paginacaoInfo"></p>
+</div>
+
+<style>
+#autocompleteList .list-group-item { cursor: pointer; border-left: 3px solid transparent; }
+#autocompleteList .list-group-item:hover { background: rgba(111, 66, 193, 0.08); border-left-color: var(--cf-primary, #6f42c1); }
+#autocompleteList .list-group-item .small { color: #6c757d; }
+</style>
+
+@section Scripts {
+<script>
+$(function() {
+    let paginaAtual = 1;
+    const PAGE_SIZE = 12;
+    let autocompleteTimer = null;
+    const AUTOCOMPLETE_DEBOUNCE_MS = 300;
+    const AUTOCOMPLETE_MIN_CHARS = 2;
+    const AUTOCOMPLETE_PAGE_SIZE = 10;
+
+    // Carrega segmentos
+    fetch(CF_API + '/segmentos')
+        .then(r => r.json())
+        .then(segmentos => {
+            segmentos.forEach(s => {
+                $('#filtroSegmento').append(`<option value="${s.valor}">${s.descricao}</option>`);
+            });
+        });
+
+    function hideAutocomplete() {
+        $('#autocompleteList').hide().empty();
+    }
+
+    function showAutocomplete(items) {
+        const $list = $('#autocompleteList');
+        $list.empty();
+        if (!items || items.length === 0) {
+            $list.hide();
+            return;
+        }
+        items.forEach(e => {
+            $list.append(`
+                <a href="#" class="list-group-item list-group-item-action autocomplete-item" data-id="${e.id}" data-nome="${(e.nome || '').replace(/"/g, '&quot;')}">
+                    <div class="d-flex w-100 justify-content-between align-items-center">
+                        <strong>${e.nome}</strong>
+                        ${e.segmentoDescricao ? `<span class="badge badge-segmento small">${e.segmentoDescricao}</span>` : ''}
+                    </div>
+                    ${e.endereco ? `<small class="d-block text-muted mt-1">${e.endereco.substring(0, 60)}${e.endereco.length > 60 ? '...' : ''}</small>` : ''}
+                </a>
+            `);
+        });
+        $list.show();
+    }
+
+    function fetchAutocomplete() {
+        const busca = $('#filtroBusca').val().trim();
+        if (busca.length < AUTOCOMPLETE_MIN_CHARS) {
+            hideAutocomplete();
+            return;
+        }
+        const segmento = $('#filtroSegmento').val();
+        const params = new URLSearchParams();
+        params.set('busca', busca);
+        params.set('page', '1');
+        params.set('pageSize', String(AUTOCOMPLETE_PAGE_SIZE));
+        if (segmento) params.set('segmento', segmento);
+        fetch(CF_API + '/empresas?' + params.toString())
+            .then(r => r.json())
+            .then(data => {
+                showAutocomplete(data.items || []);
+            })
+            .catch(() => hideAutocomplete());
+    }
+
+    $('#filtroBusca').on('input', function() {
+        clearTimeout(autocompleteTimer);
+        autocompleteTimer = setTimeout(fetchAutocomplete, AUTOCOMPLETE_DEBOUNCE_MS);
+    });
+    $('#filtroBusca').on('focus', function() {
+        const v = $(this).val().trim();
+        if (v.length >= AUTOCOMPLETE_MIN_CHARS) fetchAutocomplete();
+    });
+    $('#filtroBusca').on('blur', function() {
+        setTimeout(hideAutocomplete, 200);
+    });
+    $(document).on('click', '.autocomplete-item', function(e) {
+        e.preventDefault();
+        const nome = $(this).data('nome');
+        $('#filtroBusca').val(nome);
+        hideAutocomplete();
+        carregarEmpresas(1);
+    });
+
+    function buildUrl(page) {
+        const segmento = $('#filtroSegmento').val();
+        const busca = $('#filtroBusca').val().trim();
+        const params = new URLSearchParams();
+        if (segmento) params.set('segmento', segmento);
+        if (busca) params.set('busca', busca);
+        params.set('page', String(page));
+        params.set('pageSize', String(PAGE_SIZE));
+        return CF_API + '/empresas?' + params.toString();
+    }
+
+    function carregarEmpresas(page) {
+        if (page != null) paginaAtual = page;
+        const url = buildUrl(paginaAtual);
+
+        $('#listaEmpresas').html(`
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+            </div>
+        `);
+        $('#paginacaoContainer').addClass('d-none');
+
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                const container = $('#listaEmpresas');
+                container.empty();
+                const empresas = data.items || [];
+
+                if (empresas.length === 0) {
+                    container.html('<div class="col-12 text-center text-muted py-5"><i class="bi bi-building display-4 mb-3"></i><p>Nenhuma empresa encontrada.</p></div>');
+                    $('#paginacaoContainer').addClass('d-none');
+                    return;
+                }
+
+                empresas.forEach(e => {
+                    container.append(`
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card card-cf empresa-card h-100" onclick="window.location='/portal/empresa/${e.id}'">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-start mb-3">
+                                        ${e.logoUrl ? `<img src="${e.logoUrl}" class="rounded me-3" style="width:60px;height:60px;object-fit:cover;">` : '<div class="bg-light rounded d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;"><i class="bi bi-building text-muted fs-4"></i></div>'}
+                                        <div>
+                                            <h5 class="mb-1">${e.nome}</h5>
+                                            <span class="badge badge-segmento">${e.segmentoDescricao}</span>
+                                        </div>
+                                    </div>
+                                    ${e.descricao ? `<p class="text-muted small mb-2">${e.descricao.substring(0, 120)}${e.descricao.length > 120 ? '...' : ''}</p>` : ''}
+                                    ${e.endereco ? `<p class="mb-1 small"><i class="bi bi-geo-alt text-muted me-1"></i>${e.endereco}</p>` : ''}
+                                    ${e.telefone ? `<p class="mb-0 small"><i class="bi bi-telephone text-muted me-1"></i>${e.telefone}</p>` : ''}
+                                </div>
+                                <div class="card-footer bg-transparent border-0 pt-0">
+                                    <button class="btn btn-outline-primary btn-sm w-100">Ver Serviços</button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                });
+
+                // Paginação
+                const totalPages = data.totalPages || 1;
+                const totalCount = data.totalCount || 0;
+                const page = data.page || 1;
+                const pageSize = data.pageSize || PAGE_SIZE;
+                const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+                const end = Math.min(page * pageSize, totalCount);
+
+                $('#paginacaoInfo').text(`${start}-${end} de ${totalCount} empresa(s)`);
+                const ul = $('#paginacao');
+                ul.empty();
+
+                if (totalCount > 0) {
+                    $('#paginacaoContainer').removeClass('d-none');
+                    if (totalPages > 1) {
+                        ul.append(`<li class="page-item ${!data.hasPreviousPage ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${page - 1}"><i class="bi bi-chevron-left"></i></a></li>`);
+                        const maxBotoes = 5;
+                        let ini = Math.max(1, page - Math.floor(maxBotoes / 2));
+                        let fim = Math.min(totalPages, ini + maxBotoes - 1);
+                        if (fim - ini + 1 < maxBotoes) ini = Math.max(1, fim - maxBotoes + 1);
+                        for (let i = ini; i <= fim; i++) {
+                            ul.append(`<li class="page-item ${i === page ? 'active' : ''}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`);
+                        }
+                        ul.append(`<li class="page-item ${!data.hasNextPage ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${page + 1}"><i class="bi bi-chevron-right"></i></a></li>`);
+                    }
+                } else {
+                    $('#paginacaoContainer').addClass('d-none');
+                }
+            })
+            .catch(() => {
+                $('#listaEmpresas').html('<div class="col-12 text-center text-danger py-5">Erro ao carregar empresas.</div>');
+            });
+    }
+
+    carregarEmpresas(1);
+
+    $('#btnBuscar').on('click', function() { hideAutocomplete(); carregarEmpresas(1); });
+    $('#filtroBusca').on('keypress', function(e) {
+        if (e.which === 13) { e.preventDefault(); hideAutocomplete(); carregarEmpresas(1); }
+    });
+    $('#filtroSegmento').on('change', function() { carregarEmpresas(1); });
+
+    $(document).on('click', '#paginacao a.page-link', function(e) {
+        e.preventDefault();
+        if ($(this).closest('.page-item').hasClass('disabled')) return;
+        const page = parseInt($(this).data('page'), 10);
+        if (page >= 1) carregarEmpresas(page);
+    });
+});
+</script>
+}

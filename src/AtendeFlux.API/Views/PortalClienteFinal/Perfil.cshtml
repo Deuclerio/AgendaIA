@@ -1,0 +1,249 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<h2 class="mb-4"><i class="bi bi-person-circle me-2"></i>Meu Perfil</h2>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card card-cf">
+            <div class="card-body p-4">
+                <div id="alertSucesso" class="alert alert-success d-none"></div>
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+                
+                <form id="formPerfil">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nome" class="form-label">Nome completo</label>
+                            <input type="text" class="form-control" id="nome" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">E-mail</label>
+                            <input type="email" class="form-control" id="email" readonly>
+                            <small class="text-muted" id="emailStatus"></small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="telefone" class="form-label">Telefone</label>
+                            <input type="tel" class="form-control" id="telefone">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="dataNascimento" class="form-label">Data de Nascimento</label>
+                            <input type="date" class="form-control" id="dataNascimento">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label d-block"><i class="bi bi-geo-alt me-1 text-muted"></i> Endereço</label>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label for="cep" class="form-label small text-muted">CEP</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control" id="cep" placeholder="00000-000" maxlength="9" />
+                                    <span class="input-group-text bg-light" id="cepLoading" style="display:none;"><span class="spinner-border spinner-border-sm" role="status"></span></span>
+                                </div>
+                                <small class="text-muted">Digite o CEP para preencher automaticamente</small>
+                            </div>
+                            <div class="col-md-5">
+                                <label for="logradouro" class="form-label small text-muted">Logradouro</label>
+                                <input type="text" class="form-control" id="logradouro" placeholder="Rua, avenida, etc." />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="numero" class="form-label small text-muted">Número</label>
+                                <input type="text" class="form-control" id="numero" placeholder="Nº" />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="complemento" class="form-label small text-muted">Complemento</label>
+                                <input type="text" class="form-control" id="complemento" placeholder="Apto, sala" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="bairro" class="form-label small text-muted">Bairro</label>
+                                <input type="text" class="form-control" id="bairro" placeholder="Bairro" />
+                            </div>
+                            <div class="col-md-5">
+                                <label for="cidade" class="form-label small text-muted">Cidade</label>
+                                <input type="text" class="form-control" id="cidade" placeholder="Cidade" />
+                            </div>
+                            <div class="col-md-1">
+                                <label for="uf" class="form-label small text-muted">UF</label>
+                                <input type="text" class="form-control text-uppercase" id="uf" placeholder="UF" maxlength="2" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tipo de Pessoa</label>
+                            <input type="text" class="form-control" id="tipoPessoa" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" id="labelDoc">CPF/CNPJ</label>
+                            <input type="text" class="form-control" id="documento" readonly>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-cf-primary" id="btnSalvar">
+                            <i class="bi bi-check-lg me-2"></i>Salvar Alterações
+                        </button>
+                        <a href="/portal/trocar-senha" class="btn btn-outline-secondary">
+                            <i class="bi bi-key me-2"></i>Trocar Senha
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card card-cf">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informações da Conta</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Membro desde:</strong> <span id="dataCriacao">-</span></p>
+                <p class="mb-0"><strong>Status do e-mail:</strong> <span id="statusEmail">-</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var ENDERECO_SEP = ' | ';
+function montarEndereco() {
+    var parts = [$('#logradouro').val(), $('#numero').val(), $('#complemento').val(), $('#bairro').val(), $('#cidade').val(), $('#uf').val(), $('#cep').val().replace(/\D/g, '')];
+    var raw = parts.map(function(p) { return (p || '').trim(); });
+    var end = raw.filter(Boolean).join(ENDERECO_SEP);
+    return end || null;
+}
+function parseEndereco(endereco) {
+    if (!endereco || typeof endereco !== 'string') return { logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', cep: '' };
+    if (endereco.indexOf(ENDERECO_SEP) >= 0) {
+        var p = endereco.split(ENDERECO_SEP);
+        return { logradouro: p[0] || '', numero: p[1] || '', complemento: p[2] || '', bairro: p[3] || '', cidade: p[4] || '', uf: p[5] || '', cep: p[6] || '' };
+    }
+    return { logradouro: endereco, numero: '', complemento: '', bairro: '', cidade: '', uf: '', cep: '' };
+}
+function formatarCep(cep) {
+    if (!cep) return '';
+    var n = (cep || '').replace(/\D/g, '');
+    if (n.length >= 5) return n.substring(0, 5) + '-' + n.substring(5, 8);
+    return n;
+}
+
+$(function() {
+    if (!cfIsLogado()) {
+        window.location.href = '/portal/login';
+        return;
+    }
+
+    $('#cep').on('input', function() {
+        var v = this.value.replace(/\D/g, '');
+        if (v.length > 8) this.value = formatarCep(v.substring(0, 8));
+        else if (v.length === 8) this.value = formatarCep(v);
+    });
+    $('#cep').on('blur', function() {
+        var cep = (this.value || '').replace(/\D/g, '');
+        if (cep.length !== 8) return;
+        var $loading = $('#cepLoading');
+        $loading.show();
+        $.getJSON('https://viacep.com.br/ws/' + cep + '/json/')
+            .done(function(data) {
+                if (data.erro) return;
+                $('#logradouro').val(data.logradouro || '');
+                $('#bairro').val(data.bairro || '');
+                $('#cidade').val(data.localidade || '');
+                $('#uf').val((data.uf || '').toUpperCase());
+                $('#numero').focus();
+            })
+            .fail(function() {})
+            .always(function() { $loading.hide(); });
+    });
+
+    carregarPerfil();
+
+    $('#formPerfil').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnSalvar');
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Salvando...');
+        $('#alertSucesso, #alertErro').addClass('d-none');
+
+        try {
+            const resp = await cfFetch(CF_API + '/perfil', {
+                method: 'PUT',
+                body: {
+                    nome: $('#nome').val().trim(),
+                    telefone: $('#telefone').val().trim() || null,
+                    dataNascimento: $('#dataNascimento').val() || null,
+                    endereco: montarEndereco()
+                }
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.erro);
+            $('#alertSucesso').removeClass('d-none').text('Perfil atualizado com sucesso!');
+            localStorage.setItem('cf_nome', $('#nome').val().trim());
+            $('#nomeUsuario').text($('#nome').val().trim());
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-check-lg me-2"></i>Salvar Alterações');
+        }
+    });
+});
+
+async function carregarPerfil() {
+    try {
+        const resp = await cfFetch(CF_API + '/perfil');
+        if (!resp || !resp.ok) throw new Error('Erro ao carregar perfil');
+        const perfil = await resp.json();
+        
+        $('#nome').val(perfil.nome);
+        $('#email').val(perfil.email);
+        $('#telefone').val(perfil.telefone || '');
+        $('#dataNascimento').val(perfil.dataNascimento ? perfil.dataNascimento.split('T')[0] : '');
+        var end = parseEndereco(perfil.endereco);
+        $('#cep').val(formatarCep(end.cep));
+        $('#logradouro').val(end.logradouro || '');
+        $('#numero').val(end.numero || '');
+        $('#complemento').val(end.complemento || '');
+        $('#bairro').val(end.bairro || '');
+        $('#cidade').val(end.cidade || '');
+        $('#uf').val(end.uf || '');
+        $('#tipoPessoa').val(perfil.tipoPessoa === 0 ? 'Pessoa Física' : 'Pessoa Jurídica');
+        
+        if (perfil.tipoPessoa === 0) {
+            $('#labelDoc').text('CPF');
+            $('#documento').val(perfil.cpf || '-');
+        } else {
+            $('#labelDoc').text('CNPJ');
+            $('#documento').val(perfil.cnpj || '-');
+        }
+
+        $('#dataCriacao').text(new Date(perfil.dataCriacao).toLocaleDateString('pt-BR'));
+        
+        if (perfil.emailConfirmado) {
+            $('#statusEmail').html('<span class="badge bg-success">Confirmado</span>');
+            $('#emailStatus').text('E-mail verificado');
+        } else {
+            $('#statusEmail').html('<span class="badge bg-warning text-dark">Pendente</span>');
+            $('#emailStatus').html('E-mail não verificado. <a href="#" id="reenviarEmail">Reenviar confirmação</a>');
+        }
+    } catch (err) {
+        alert('Erro ao carregar perfil. Tente novamente.');
+    }
+}
+
+$(document).on('click', '#reenviarEmail', async function(e) {
+    e.preventDefault();
+    try {
+        const resp = await cfFetch(CF_AUTH + '/reenviar-confirmacao', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.erro);
+        alert('E-mail de confirmação reenviado!');
+    } catch (err) {
+        alert(err.message);
+    }
+});
+</script>
+}

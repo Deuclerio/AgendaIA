@@ -1,0 +1,106 @@
+@{
+    Layout = "_LayoutClienteFinal";
+    var empresaId = ViewData["EmpresaId"];
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/portal/empresas">Empresas</a></li>
+        <li class="breadcrumb-item active" id="breadcrumbEmpresa">Carregando...</li>
+    </ol>
+</nav>
+
+<div id="empresaInfo" class="mb-4">
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+</div>
+
+<h4 class="mb-3"><i class="bi bi-briefcase me-2"></i>Serviços Disponíveis</h4>
+<div id="listaServicos" class="row g-3">
+    <div class="col-12 text-center py-4">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const empresaId = '@empresaId';
+
+$(function() {
+    // Carrega informações da empresa
+    fetch(CF_API + '/empresas/' + empresaId)
+        .then(r => {
+            if (!r.ok) throw new Error('Empresa não encontrada');
+            return r.json();
+        })
+        .then(empresa => {
+            $('#breadcrumbEmpresa').text(empresa.nome);
+            $('#empresaInfo').html(`
+                <div class="card card-cf">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-start">
+                                    ${empresa.logoUrl ? `<img src="${empresa.logoUrl}" class="rounded me-4" style="width:100px;height:100px;object-fit:cover;">` : '<div class="bg-light rounded d-flex align-items-center justify-content-center me-4" style="width:100px;height:100px;"><i class="bi bi-building text-muted fs-1"></i></div>'}
+                                    <div>
+                                        <h3 class="mb-2">${empresa.nome}</h3>
+                                        <span class="badge badge-segmento mb-2">${empresa.segmentoDescricao}</span>
+                                        ${empresa.descricao ? `<p class="text-muted">${empresa.descricao}</p>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="bg-light rounded p-3">
+                                    <h6 class="mb-3"><i class="bi bi-info-circle me-2"></i>Informações</h6>
+                                    ${empresa.endereco ? `<p class="mb-2 small"><i class="bi bi-geo-alt text-primary me-2"></i>${empresa.endereco}</p>` : ''}
+                                    ${empresa.telefone ? `<p class="mb-0 small"><i class="bi bi-telephone text-primary me-2"></i>${empresa.telefone}</p>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `);
+        })
+        .catch(err => {
+            $('#empresaInfo').html(`<div class="alert alert-danger">${err.message}</div>`);
+        });
+
+    // Carrega serviços
+    fetch(CF_API + '/empresas/' + empresaId + '/servicos')
+        .then(r => r.json())
+        .then(servicos => {
+            const container = $('#listaServicos');
+            container.empty();
+            if (servicos.length === 0) {
+                container.html('<div class="col-12 text-center text-muted py-4">Nenhum serviço disponível.</div>');
+                return;
+            }
+            servicos.forEach(s => {
+                container.append(`
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card card-cf h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">${s.nome}</h5>
+                                ${s.descricao ? `<p class="text-muted small">${s.descricao}</p>` : ''}
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="text-muted small"><i class="bi bi-clock me-1"></i>${s.duracaoMinutos} min</span>
+                                    <span class="fw-bold text-success fs-5">R$ ${s.valor.toFixed(2).replace('.', ',')}</span>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent border-0 pt-0">
+                                <a href="/portal/agendar/${empresaId}/${s.id}" class="btn btn-cf-primary w-100">
+                                    <i class="bi bi-calendar-plus me-1"></i> Agendar
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+        })
+        .catch(() => {
+            $('#listaServicos').html('<div class="col-12 text-center text-danger py-4">Erro ao carregar serviços.</div>');
+        });
+});
+</script>
+}

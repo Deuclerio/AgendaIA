@@ -1,29 +1,50 @@
 @{
     ViewData["Title"] = "Dashboard";
 }
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h3 mb-0">Dashboard Administrativo</h1>
 </div>
 <div id="alertDashboard" class="alert d-none mb-3" role="alert"></div>
 
+<!-- Breadcrumb do drill-down (visível quando em nível inferior) -->
+<nav id="drillBreadcrumb" class="mb-3 d-none" aria-label="Navegação drill-down">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="#" id="drillLinkDashboard">Dashboard</a></li>
+        <li class="breadcrumb-item d-none" id="drillCrumbEmpresas"><a href="#" id="drillLinkEmpresas">Empresas</a></li>
+        <li class="breadcrumb-item active d-none" id="drillCrumbEmpresaNome" aria-current="page"></li>
+    </ol>
+</nav>
+
+<div id="drillPanelNivel0" class="drill-content">
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
+    <div class="col-6 col-lg">
         <div class="card border-0 shadow-sm card-indicator">
+            <div class="card-body">
+                <h6 class="text-muted small">Solicitações de cadastro pendentes</h6>
+                <p class="h4 mb-0" id="solicitacoesPendentes">-</p>
+                <a href="@Url.Action("SolicitacoesCadastro", "Admin", new { area = "Admin" })" class="btn btn-sm btn-outline-primary mt-2">Ver e aprovar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card border-0 shadow-sm card-indicator card-clickable" id="cardTotalEmpresas" title="Clique para ver todas as empresas">
             <div class="card-body">
                 <h6 class="text-muted small">Total de empresas</h6>
                 <p class="h4 mb-0" id="totalEmpresas">-</p>
+                <span class="small text-primary">Clique para detalhar &rarr;</span>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-0 shadow-sm card-indicator">
+    <div class="col-6 col-lg">
+        <div class="card border-0 shadow-sm card-indicator card-clickable" id="cardTotalClientes" title="Clique para ver lista de empresas e depois clientes">
             <div class="card-body">
                 <h6 class="text-muted small">Total de clientes</h6>
                 <p class="h4 mb-0" id="totalClientes">-</p>
+                <span class="small text-primary">Clique para detalhar &rarr;</span>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-lg">
         <div class="card border-0 shadow-sm card-indicator">
             <div class="card-body">
                 <h6 class="text-muted small">Receita global (mês)</h6>
@@ -31,7 +52,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-lg">
         <div class="card border-0 shadow-sm card-indicator">
             <div class="card-body">
                 <h6 class="text-muted small">Receita pendente</h6>
@@ -44,10 +65,13 @@
 <div class="row g-3">
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><h6 class="mb-0">Top empresas por faturamento (mês)</h6></div>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Top empresas por faturamento (mês)</h6>
+                <button type="button" class="btn btn-link btn-sm p-0 text-primary drill-ver-empresas">Ver todas</button>
+            </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
+                    <table class="table table-sm table-hover mb-0 table-drill">
                         <thead><tr><th>Empresa</th><th class="text-end">Receita mês</th><th class="text-end">Pendente</th></tr></thead>
                         <tbody id="topEmpresas"></tbody>
                     </table>
@@ -57,10 +81,13 @@
     </div>
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><h6 class="mb-0">Empresas com pendência</h6></div>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Empresas com pendência</h6>
+                <button type="button" class="btn btn-link btn-sm p-0 text-primary drill-ver-empresas">Ver todas</button>
+            </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
+                    <table class="table table-sm table-hover mb-0 table-drill">
                         <thead><tr><th>Empresa</th><th class="text-end">Pendente</th></tr></thead>
                         <tbody id="empresasPendentes"></tbody>
                     </table>
@@ -76,7 +103,7 @@
             <div class="card-header bg-white"><h6 class="mb-0">Top clientes por faturamento</h6></div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
+                    <table class="table table-sm table-hover mb-0 table-drill table-drill-clientes">
                         <thead><tr><th>Cliente / Empresa</th><th class="text-end">Faturado</th></tr></thead>
                         <tbody id="topClientes"></tbody>
                     </table>
@@ -89,7 +116,7 @@
             <div class="card-header bg-white"><h6 class="mb-0">Clientes com pendência</h6></div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
+                    <table class="table table-sm table-hover mb-0 table-drill table-drill-clientes">
                         <thead><tr><th>Cliente / Empresa</th><th class="text-end">Pendente</th></tr></thead>
                         <tbody id="clientesPendentes"></tbody>
                     </table>
@@ -98,14 +125,167 @@
         </div>
     </div>
 </div>
+</div>
+
+<!-- Painel drill-down: lista de empresas -->
+<div id="drillPanelEmpresas" class="drill-content d-none">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Todas as empresas</h6>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="drillVoltarEmpresas">Voltar ao resumo</button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Nome</th><th>CNPJ</th><th class="text-end">Receita mês</th><th class="text-end">Pendente</th><th></th></tr></thead>
+                    <tbody id="drillListaEmpresas"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Painel drill-down: clientes de uma empresa -->
+<div id="drillPanelClientes" class="drill-content d-none">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Clientes da empresa: <span id="drillNomeEmpresa"></span></h6>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="drillVoltarClientes">Voltar às empresas</button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Nome</th><th>E-mail</th><th class="text-end">Faturado</th><th class="text-end">Pendente</th></tr></thead>
+                    <tbody id="drillListaClientes"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
+<style>
+.card-clickable { cursor: pointer; }
+.card-clickable:hover { background-color: rgba(0,0,0,.02); }
+.table-drill tbody tr[data-id] { cursor: pointer; }
+.table-drill tbody tr[data-id]:hover { background-color: rgba(13,110,253,.08); }
+</style>
 <script>
 $(function() {
     function fmt(v) { return typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : '-'; }
+
+    var drill = {
+        nivel: 0,
+        empresaId: null,
+        empresaNome: null,
+        clienteIdDestaque: null,
+        show: function(panelId) {
+            $('.drill-content').addClass('d-none');
+            $(panelId).removeClass('d-none');
+        },
+        irParaResumo: function() {
+            drill.nivel = 0;
+            drill.empresaId = null;
+            drill.empresaNome = null;
+            drill.clienteIdDestaque = null;
+            $('#drillBreadcrumb').addClass('d-none');
+            drill.show('#drillPanelNivel0');
+        },
+        irParaEmpresas: function() {
+            drill.nivel = 1;
+            drill.empresaId = null;
+            drill.empresaNome = null;
+            $('#drillCrumbEmpresas').removeClass('d-none').find('a').removeClass('active');
+            $('#drillCrumbEmpresaNome').addClass('d-none');
+            $('#drillBreadcrumb').removeClass('d-none');
+            drill.show('#drillPanelEmpresas');
+            carregarListaEmpresas();
+        },
+        irParaClientes: function(empresaId, empresaNome) {
+            drill.nivel = 2;
+            drill.empresaId = empresaId;
+            drill.empresaNome = empresaNome || '';
+            $('#drillCrumbEmpresaNome').removeClass('d-none').text(drill.empresaNome).removeClass('active').find('a').length && $('#drillCrumbEmpresaNome a').remove();
+            $('#drillNomeEmpresa').text(drill.empresaNome);
+            drill.show('#drillPanelClientes');
+            carregarClientesEmpresa(empresaId);
+        }
+    };
+
+    function carregarListaEmpresas() {
+        var t = $('#drillListaEmpresas'); t.empty().append('<tr><td colspan="5" class="text-muted">Carregando...</td></tr>');
+        site.apiGet('/admin/empresas')
+            .done(function(list) {
+                t.empty();
+                if (!list || list.length === 0) { t.append('<tr><td colspan="5" class="text-muted">Nenhuma empresa</td></tr>'); return; }
+                list.forEach(function(e) {
+                    t.append('<tr class="drill-row-empresa" data-id="' + e.id + '" data-nome="' + (e.nome || '').replace(/"/g, '&quot;') + '">' +
+                        '<td>' + (e.nome || '-') + '</td><td>' + (e.cnpj || '-') + '</td>' +
+                        '<td class="text-end">' + fmt(e.receitaMes) + '</td><td class="text-end">' + fmt(e.receitaPendente) + '</td>' +
+                        '<td><span class="text-primary small">Ver clientes &rarr;</span></td></tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada.' : 'Acesso negado.'); return; }
+                t.empty().append('<tr><td colspan="5" class="text-danger">Erro ao carregar empresas.</td></tr>');
+            });
+    }
+
+    function carregarClientesEmpresa(empresaId) {
+        var t = $('#drillListaClientes'); t.empty().append('<tr><td colspan="4" class="text-muted">Carregando...</td></tr>');
+        site.apiGet('/admin/empresas/' + empresaId + '/clientes')
+            .done(function(list) {
+                t.empty();
+                if (!list || list.length === 0) { t.append('<tr><td colspan="4" class="text-muted">Nenhum cliente</td></tr>'); return; }
+                list.forEach(function(c) {
+                    var tr = '<tr data-cliente-id="' + c.id + '">' +
+                        '<td>' + (c.nome || '-') + '</td><td>' + (c.email || '-') + '</td>' +
+                        '<td class="text-end">' + fmt(c.totalFaturado) + '</td><td class="text-end">' + fmt(c.totalPendente) + '</td></tr>';
+                    t.append(tr);
+                });
+                if (drill.clienteIdDestaque) {
+                    t.find('tr[data-cliente-id="' + drill.clienteIdDestaque + '"]').addClass('table-primary');
+                }
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada.' : 'Acesso negado.'); return; }
+                t.empty().append('<tr><td colspan="4" class="text-danger">Erro ao carregar clientes.</td></tr>');
+            });
+    }
+
+    $('#drillLinkDashboard, #drillVoltarEmpresas').on('click', function(e) { e.preventDefault(); drill.irParaResumo(); });
+    $('#drillLinkEmpresas').on('click', function(e) { e.preventDefault(); drill.irParaEmpresas(); });
+    $('#drillVoltarClientes').on('click', function(e) { e.preventDefault(); drill.irParaEmpresas(); });
+
+    $('#cardTotalEmpresas, #cardTotalClientes').on('click', function() { drill.irParaEmpresas(); });
+    $(document).on('click', '.drill-ver-empresas', function(e) { e.preventDefault(); drill.irParaEmpresas(); });
+
+    $(document).on('click', '.drill-row-empresa', function() {
+        var id = $(this).data('id'); var nome = $(this).data('nome');
+        drill.clienteIdDestaque = null;
+        drill.irParaClientes(id, nome);
+    });
+
+    $(document).on('click', '#topEmpresas tr[data-id], #empresasPendentes tr[data-id]', function() {
+        var id = $(this).data('id'); var nome = $(this).data('nome');
+        if (!id) return;
+        drill.clienteIdDestaque = null;
+        drill.irParaClientes(id, nome);
+    });
+
+    $(document).on('click', '#topClientes tr[data-id], #clientesPendentes tr[data-id]', function() {
+        var empresaId = $(this).data('empresa-id');
+        var empresaNome = $(this).data('empresa-nome');
+        var clienteId = $(this).data('cliente-id');
+        if (!empresaId) return;
+        drill.clienteIdDestaque = clienteId || null;
+        drill.irParaClientes(empresaId, empresaNome);
+    });
+
     site.apiGet('/admin/dashboard')
         .done(function(d) {
             if (!d) return;
+            $('#solicitacoesPendentes').text(d.solicitacoesPendentes != null ? d.solicitacoesPendentes : '0');
             $('#totalEmpresas').text(d.totalEmpresas != null ? d.totalEmpresas : '-');
             $('#totalClientes').text(d.totalClientes != null ? d.totalClientes : '-');
             $('#receitaMes').text(fmt(d.receitaGlobalMes));
@@ -114,34 +294,34 @@ $(function() {
             var topEmp = (d.topEmpresasPorFaturamento || []).slice(0, 10);
             $('#topEmpresas').empty();
             topEmp.forEach(function(e) {
-                $('#topEmpresas').append('<tr><td>' + (e.nome || '-') + '</td><td class="text-end">' + fmt(e.receitaMes) + '</td><td class="text-end">' + fmt(e.receitaPendente) + '</td></tr>');
+                $('#topEmpresas').append('<tr data-id="' + (e.id || '') + '" data-nome="' + (e.nome || '').replace(/"/g, '&quot;') + '"><td>' + (e.nome || '-') + '</td><td class="text-end">' + fmt(e.receitaMes) + '</td><td class="text-end">' + fmt(e.receitaPendente) + '</td></tr>');
             });
             if (topEmp.length === 0) $('#topEmpresas').append('<tr><td colspan="3" class="text-muted">Nenhum dado</td></tr>');
 
             var pend = (d.empresasPendentes || []).slice(0, 10);
             $('#empresasPendentes').empty();
             pend.forEach(function(e) {
-                $('#empresasPendentes').append('<tr><td>' + (e.nome || '-') + '</td><td class="text-end">' + fmt(e.receitaPendente) + '</td></tr>');
+                $('#empresasPendentes').append('<tr data-id="' + (e.id || '') + '" data-nome="' + (e.nome || '').replace(/"/g, '&quot;') + '"><td>' + (e.nome || '-') + '</td><td class="text-end">' + fmt(e.receitaPendente) + '</td></tr>');
             });
             if (pend.length === 0) $('#empresasPendentes').append('<tr><td colspan="2" class="text-muted">Nenhuma pendência</td></tr>');
 
             var topCli = (d.topClientesPorFaturamento || []).slice(0, 10);
             $('#topClientes').empty();
             topCli.forEach(function(c) {
-                $('#topClientes').append('<tr><td>' + (c.nome || '-') + ' <small class="text-muted">(' + (c.nomeEmpresa || '') + ')</small></td><td class="text-end">' + fmt(c.totalFaturado) + '</td></tr>');
+                $('#topClientes').append('<tr data-id="' + (c.id || '') + '" data-empresa-id="' + (c.empresaId || '') + '" data-empresa-nome="' + (c.nomeEmpresa || '').replace(/"/g, '&quot;') + '" data-cliente-id="' + (c.id || '') + '"><td>' + (c.nome || '-') + ' <small class="text-muted">(' + (c.nomeEmpresa || '') + ')</small></td><td class="text-end">' + fmt(c.totalFaturado) + '</td></tr>');
             });
             if (topCli.length === 0) $('#topClientes').append('<tr><td colspan="2" class="text-muted">Nenhum dado</td></tr>');
 
             var pendCli = (d.clientesComPendencia || []).slice(0, 10);
             $('#clientesPendentes').empty();
             pendCli.forEach(function(c) {
-                $('#clientesPendentes').append('<tr><td>' + (c.nome || '-') + ' <small class="text-muted">(' + (c.nomeEmpresa || '') + ')</small></td><td class="text-end">' + fmt(c.totalPendente) + '</td></tr>');
+                $('#clientesPendentes').append('<tr data-id="' + (c.id || '') + '" data-empresa-id="' + (c.empresaId || '') + '" data-empresa-nome="' + (c.nomeEmpresa || '').replace(/"/g, '&quot;') + '" data-cliente-id="' + (c.id || '') + '"><td>' + (c.nome || '-') + ' <small class="text-muted">(' + (c.nomeEmpresa || '') + ')</small></td><td class="text-end">' + fmt(c.totalPendente) + '</td></tr>');
             });
             if (pendCli.length === 0) $('#clientesPendentes').append('<tr><td colspan="2" class="text-muted">Nenhuma pendência</td></tr>');
         })
         .fail(function(xhr) {
-            if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
-            else $('#alertDashboard').removeClass('d-none alert-success').addClass('alert-danger').text('Erro ao carregar dashboard.').show();
+            if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+            $('#alertDashboard').removeClass('d-none alert-success').addClass('alert-danger').text('Erro ao carregar dashboard.').show();
         });
 });
 </script>

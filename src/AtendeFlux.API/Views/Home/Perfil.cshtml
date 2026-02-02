@@ -1,0 +1,177 @@
+@{
+    ViewData["Title"] = "Perfil da empresa";
+}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Perfil da empresa</h1>
+</div>
+<div id="alertPerfil" class="alert d-none mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-building me-2"></i>Dados da empresa</h6>
+            </div>
+            <div class="card-body">
+                <form id="formPerfil">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nome" class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="nome" name="nome" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="cnpj" class="form-label">CNPJ</label>
+                            <input type="text" class="form-control" id="cnpj" name="cnpj" readonly />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="descricao" name="descricao" rows="2"></textarea>
+                        <span class="small text-muted">Exibida no portal para clientes finais.</span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="endereco" class="form-label">Endereço</label>
+                            <input type="text" class="form-control" id="endereco" name="endereco" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="telefone" class="form-label">Telefone</label>
+                            <input type="text" class="form-control" id="telefone" name="telefone" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="segmento" class="form-label">Segmento</label>
+                            <select class="form-select" id="segmento" name="segmento">
+                                <option value="0">Beleza</option>
+                                <option value="1">Estética</option>
+                                <option value="2">Clínica</option>
+                                <option value="3">Consultório</option>
+                                <option value="4">Barbearia</option>
+                                <option value="5">Fitness</option>
+                                <option value="6">Spa</option>
+                                <option value="7">Pet</option>
+                                <option value="99">Outros</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="visivelNoPortal" name="visivelNoPortal" />
+                                <label class="form-check-label" for="visivelNoPortal">Visível no portal de agendamento</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Salvar dados</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-image me-2"></i>Logomarca</h6>
+            </div>
+            <div class="card-body text-center">
+                <div id="logoPreview" class="mb-3">
+                    <img id="imgLogo" src="" alt="Logo" class="rounded" style="max-width:180px;max-height:180px;object-fit:contain;display:none;" />
+                    <div id="logoPlaceholder" class="bg-light rounded d-flex align-items-center justify-content-center mx-auto" style="width:180px;height:180px;">
+                        <i class="bi bi-building text-muted" style="font-size:4rem;"></i>
+                    </div>
+                </div>
+                <p class="small text-muted mb-2">JPG, PNG, GIF ou WebP. Máx. 2 MB.</p>
+                <input type="file" id="fileLogo" accept=".jpg,.jpeg,.png,.gif,.webp" class="form-control form-control-sm mb-2" />
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" id="btnUploadLogo">
+                    <i class="bi bi-upload me-1"></i> Enviar logomarca
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    site.requireAuth();
+    site.showUserInfo('#userInfo');
+
+    function showAlert(msg, isError) {
+        var $a = $('#alertPerfil');
+        $a.removeClass('d-none alert-success alert-danger').addClass(isError ? 'alert-danger' : 'alert-success').text(msg);
+    }
+
+    function renderLogo(url) {
+        if (url) {
+            $('#imgLogo').attr('src', url).show();
+            $('#logoPlaceholder').hide();
+        } else {
+            $('#imgLogo').attr('src', '').hide();
+            $('#logoPlaceholder').show();
+        }
+    }
+
+    function loadPerfil() {
+        site.apiGet('/empresa/perfil')
+            .done(function(data) {
+                $('#nome').val(data.nome || '');
+                $('#cnpj').val(data.cnpj || '');
+                $('#descricao').val(data.descricao || '');
+                $('#endereco').val(data.endereco || '');
+                $('#telefone').val(data.telefone || '');
+                $('#segmento').val(data.segmento != null ? data.segmento : 99);
+                $('#visivelNoPortal').prop('checked', data.visivelNoPortal !== false);
+                renderLogo(data.logoUrl);
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401) return;
+                showAlert((xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao carregar perfil.', true);
+            });
+    }
+
+    loadPerfil();
+
+    $('#formPerfil').on('submit', function(e) {
+        e.preventDefault();
+        var payload = {
+            nome: $('#nome').val().trim(),
+            descricao: $('#descricao').val().trim() || null,
+            endereco: $('#endereco').val().trim() || null,
+            telefone: $('#telefone').val().trim() || null,
+            segmento: parseInt($('#segmento').val(), 10),
+            visivelNoPortal: $('#visivelNoPortal').prop('checked')
+        };
+        site.apiPut('/empresa/perfil', payload)
+            .done(function(data) {
+                showAlert('Dados salvos com sucesso.');
+                if (data && data.logoUrl) renderLogo(data.logoUrl);
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.responseJSON && xhr.responseJSON[0] && xhr.responseJSON[0].errorMessage) || 'Erro ao salvar.';
+                showAlert(msg, true);
+            });
+    });
+
+    $('#btnUploadLogo').on('click', function() {
+        var file = document.getElementById('fileLogo').files[0];
+        if (!file) {
+            showAlert('Selecione uma imagem.', true);
+            return;
+        }
+        var formData = new FormData();
+        formData.append('file', file);
+        var $btn = $('#btnUploadLogo').prop('disabled', true);
+        site.apiUpload('/empresa/logo', formData)
+            .done(function(data) {
+                if (data && data.logoUrl) {
+                    renderLogo(data.logoUrl);
+                    showAlert('Logomarca atualizada.');
+                }
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao enviar imagem.';
+                showAlert(msg, true);
+            })
+            .always(function() { $btn.prop('disabled', false); });
+    });
+});
+</script>
+}

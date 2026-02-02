@@ -21,28 +21,28 @@ public class RelatoriosController : ControllerBase
 
     [HttpGet("faltas")]
     [ProducesResponseType(typeof(RelatorioFaltasDto), 200)]
-    public async Task<IActionResult> Faltas([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, CancellationToken ct)
+    public async Task<IActionResult> Faltas([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, [FromQuery] Guid? clienteId, CancellationToken ct)
     {
         if (!_tenant.EmpresaId.HasValue) return Unauthorized();
-        var dto = await _relatoriosService.ObterFaltasAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, ct);
+        var dto = await _relatoriosService.ObterFaltasAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, clienteId: clienteId, ct: ct);
         return Ok(dto);
     }
 
     [HttpGet("cancelamentos")]
     [ProducesResponseType(typeof(RelatorioCancelamentosDto), 200)]
-    public async Task<IActionResult> Cancelamentos([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, CancellationToken ct)
+    public async Task<IActionResult> Cancelamentos([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, [FromQuery] Guid? clienteId, CancellationToken ct)
     {
         if (!_tenant.EmpresaId.HasValue) return Unauthorized();
-        var dto = await _relatoriosService.ObterCancelamentosAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, ct);
+        var dto = await _relatoriosService.ObterCancelamentosAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, clienteId: clienteId, ct: ct);
         return Ok(dto);
     }
 
     [HttpGet("receita")]
     [ProducesResponseType(typeof(RelatorioReceitaDto), 200)]
-    public async Task<IActionResult> Receita([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, CancellationToken ct)
+    public async Task<IActionResult> Receita([FromQuery] DateTime dataInicio, [FromQuery] DateTime dataFim, [FromQuery] Guid? clienteId, CancellationToken ct)
     {
         if (!_tenant.EmpresaId.HasValue) return Unauthorized();
-        var dto = await _relatoriosService.ObterReceitaPorPeriodoAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, ct);
+        var dto = await _relatoriosService.ObterReceitaPorPeriodoAsync(_tenant.EmpresaId.Value, dataInicio.Date, dataFim.Date, clienteId: clienteId, ct: ct);
         return Ok(dto);
     }
 }

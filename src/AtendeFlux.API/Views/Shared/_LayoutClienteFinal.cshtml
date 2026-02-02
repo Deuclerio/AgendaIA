@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Portal do Cliente</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        :root { 
+            --cf-primary: #6f42c1; 
+            --cf-primary-dark: #5a32a3;
+            --cf-secondary: #198754;
+        }
+        body { min-height: 100vh; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); }
+        .navbar-cf { background: linear-gradient(135deg, var(--cf-primary) 0%, var(--cf-primary-dark) 100%); }
+        .btn-cf-primary { 
+            background: var(--cf-primary); 
+            border-color: var(--cf-primary); 
+            color: #fff; 
+        }
+        .btn-cf-primary:hover { 
+            background: var(--cf-primary-dark); 
+            border-color: var(--cf-primary-dark); 
+            color: #fff; 
+        }
+        .card-cf { border: none; box-shadow: 0 2px 12px rgba(0,0,0,.08); border-radius: 12px; }
+        .card-cf .card-header { 
+            background: linear-gradient(135deg, var(--cf-primary) 0%, var(--cf-primary-dark) 100%); 
+            color: #fff; 
+            border-radius: 12px 12px 0 0 !important;
+        }
+        .badge-segmento { 
+            background: var(--cf-primary); 
+            color: #fff; 
+            font-size: .75rem; 
+            padding: .35em .65em;
+        }
+        .empresa-card { transition: transform .2s, box-shadow .2s; cursor: pointer; }
+        .empresa-card:hover { transform: translateY(-3px); box-shadow: 0 4px 20px rgba(0,0,0,.12); }
+        .horario-btn { min-width: 80px; margin: 4px; }
+        .horario-btn:hover { background: var(--cf-primary); color: #fff; border-color: var(--cf-primary); }
+        .footer-cf { background: #212529; color: rgba(255,255,255,.7); padding: 2rem 0; margin-top: auto; }
+        .status-badge { font-size: .8rem; }
+        .status-agendado { background: #0dcaf0; color: #000; }
+        .status-confirmado { background: #198754; color: #fff; }
+        .status-concluido { background: #6c757d; color: #fff; }
+        .status-cancelado { background: #dc3545; color: #fff; }
+        .status-faltou { background: #ffc107; color: #000; }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="d-flex flex-column">
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-cf">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/portal">
+                <i class="bi bi-calendar-heart me-2"></i>
+                <span>AtendeFlux</span>
+                <small class="ms-2 opacity-75">Portal do Cliente</small>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCF">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCF">
+                <ul class="navbar-nav me-auto" id="navLogado" style="display: none;">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/portal"><i class="bi bi-house me-1"></i> Início</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/portal/empresas"><i class="bi bi-search me-1"></i> Buscar Empresas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/portal/agendamentos"><i class="bi bi-calendar-check me-1"></i> Meus Agendamentos</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav" id="navAnonimo">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/portal/login"><i class="bi bi-box-arrow-in-right me-1"></i> Entrar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/portal/cadastro"><i class="bi bi-person-plus me-1"></i> Cadastrar</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav" id="navUsuario" style="display: none;">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i> <span id="nomeUsuario">Minha Conta</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/portal/perfil"><i class="bi bi-person me-2"></i> Meu Perfil</a></li>
+                            <li><a class="dropdown-item" href="/portal/trocar-senha"><i class="bi bi-key me-2"></i> Trocar Senha</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item text-danger" href="#" id="btnSairCF"><i class="bi bi-box-arrow-right me-2"></i> Sair</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow-1 py-4">
+        <div class="container">
+            <div id="alertTrocaSenha" class="alert alert-warning d-none mb-3">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Você precisa alterar sua senha para continuar. <a href="/portal/trocar-senha" class="alert-link">Clique aqui</a>.
+            </div>
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="footer-cf">
+        <div class="container text-center">
+            <p class="mb-1">&copy; @DateTime.Now.Year AtendeFlux - Portal do Cliente</p>
+            <small>Agendamento online simples e rápido</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="~/js/masks.js" asp-append-version="true"></script>
+    <script>
+        const CF_API = '/api/cliente-final';
+        const CF_AUTH = '/api/cliente-final/auth';
+
+        function cfGetToken() { return localStorage.getItem('cf_token'); }
+        function cfGetRefresh() { return localStorage.getItem('cf_refresh'); }
+        function cfSetTokens(token, refresh, nome) {
+            localStorage.setItem('cf_token', token);
+            localStorage.setItem('cf_refresh', refresh);
+            if (nome) localStorage.setItem('cf_nome', nome);
+        }
+        function cfClearTokens() {
+            localStorage.removeItem('cf_token');
+            localStorage.removeItem('cf_refresh');
+            localStorage.removeItem('cf_nome');
+            localStorage.removeItem('cf_alterar_senha');
+        }
+        function cfIsLogado() { return !!cfGetToken(); }
+
+        async function cfFetch(url, options = {}) {
+            const token = cfGetToken();
+            options.headers = options.headers || {};
+            if (token) options.headers['Authorization'] = 'Bearer ' + token;
+            if (options.body && typeof options.body === 'object') {
+                options.body = JSON.stringify(options.body);
+                options.headers['Content-Type'] = 'application/json';
+            }
+            let resp = await fetch(url, options);
+            if (resp.status === 401 && cfGetRefresh()) {
+                const refreshResp = await fetch(CF_AUTH + '/refresh', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refreshToken: cfGetRefresh() })
+                });
+                if (refreshResp.ok) {
+                    const data = await refreshResp.json();
+                    cfSetTokens(data.token, data.refreshToken, data.nome);
+                    options.headers['Authorization'] = 'Bearer ' + data.token;
+                    resp = await fetch(url, options);
+                } else {
+                    cfClearTokens();
+                    window.location.href = '/portal/login';
+                    return null;
+                }
+            }
+            return resp;
+        }
+
+        $(function() {
+            if (cfIsLogado()) {
+                $('#navAnonimo').hide();
+                $('#navLogado, #navUsuario').show();
+                $('#nomeUsuario').text(localStorage.getItem('cf_nome') || 'Minha Conta');
+                if (localStorage.getItem('cf_alterar_senha') === 'true') {
+                    $('#alertTrocaSenha').removeClass('d-none');
+                }
+            } else {
+                $('#navAnonimo').show();
+                $('#navLogado, #navUsuario').hide();
+            }
+
+            $('#btnSairCF').on('click', function(e) {
+                e.preventDefault();
+                cfClearTokens();
+                window.location.href = '/portal/login';
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

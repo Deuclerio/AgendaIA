@@ -1,6 +1,6 @@
 <div class="mb-4">
     <h1 class="h3 mb-1">Templates por segmento</h1>
-    <p class="text-muted mb-0">Escolha um template para configurar sua agenda e serviços de acordo com seu tipo de negócio (estética, clínica ou consultório).</p>
+    <p class="text-muted mb-0">Configure seu negócio escolhendo o template que melhor se adequa ao seu segmento. Você define o modelo da sua agenda e serviços (estética, clínica ou consultório).</p>
 </div>
 <div id="alertTemplates" class="alert d-none mb-3" role="alert"></div>
 <div class="row g-4" id="cardsTemplates">
@@ -101,7 +101,7 @@ $(function() {
             .done(function(res) {
                 $('#modalDetalhe').modal('hide');
                 showAlert('Template aplicado: ' + (res.servicosCriados || 0) + ' serviços criados' + (res.agendaAtualizada ? ', agenda atualizada.' : '.'), false);
-                setTimeout(function() { window.location.href = '@Url.Action("Servicos", "Home")'; }, 1500);
+                setTimeout(function() { window.location.href = '@Url.Action("Servicos", "Cliente")'; }, 1500);
             })
             .fail(function(xhr) {
                 var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao aplicar template.';

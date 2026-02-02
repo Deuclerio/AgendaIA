@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Parametrização";
 }
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h3 mb-0">Parametrização do sistema</h1>
 </div>
 <div id="alertParam" class="alert d-none mb-3" role="alert"></div>
@@ -84,7 +84,7 @@ $(function() {
                 $('#emailRemetenteEmail').val(d.remetenteEmail || '');
             })
             .fail(function(xhr) {
-                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
             });
     }
     function carregarConfig() {
@@ -97,7 +97,7 @@ $(function() {
                 });
             })
             .fail(function(xhr) {
-                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
             });
     }
     carregarEmail();
@@ -117,8 +117,8 @@ $(function() {
         site.apiPut('/admin/configuracoes/email', payload)
             .done(function() { showMsg(true, 'Configuração de e-mail salva.'); })
             .fail(function(xhr) {
-                if (xhr.status === 401 || xhr.status === 403) window.location.href = '/';
-                else showMsg(false, 'Erro ao salvar.');
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada ou não autorizado. Faça login novamente.' : 'Acesso negado.'); return; }
+                showMsg(false, 'Erro ao salvar.');
             });
     });
     $('#btnRecarregarConfig').on('click', function() { carregarConfig(); });

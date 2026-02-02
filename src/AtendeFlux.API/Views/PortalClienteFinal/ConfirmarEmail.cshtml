@@ -1,0 +1,58 @@
+@{
+    Layout = "_LayoutClienteFinal";
+    var token = ViewData["Token"];
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-cf">
+            <div class="card-body text-center p-5">
+                <div id="loading">
+                    <div class="spinner-border text-primary display-4 mb-3" role="status"></div>
+                    <h5>Confirmando seu e-mail...</h5>
+                </div>
+                <div id="sucesso" class="d-none">
+                    <i class="bi bi-check-circle-fill text-success display-1 mb-3"></i>
+                    <h4>E-mail Confirmado!</h4>
+                    <p class="text-muted">Seu e-mail foi confirmado com sucesso.</p>
+                    <a href="/portal/login" class="btn btn-cf-primary">Fazer Login</a>
+                </div>
+                <div id="erro" class="d-none">
+                    <i class="bi bi-x-circle-fill text-danger display-1 mb-3"></i>
+                    <h4>Erro na Confirmação</h4>
+                    <p class="text-muted" id="mensagemErro">Token inválido ou já utilizado.</p>
+                    <a href="/portal/login" class="btn btn-outline-primary">Ir para Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    const token = '@token';
+    if (!token) {
+        $('#loading').hide();
+        $('#erro').removeClass('d-none');
+        return;
+    }
+
+    fetch(CF_AUTH + '/confirmar-email?token=' + encodeURIComponent(token))
+        .then(r => r.json().then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            $('#loading').hide();
+            if (ok) {
+                $('#sucesso').removeClass('d-none');
+            } else {
+                $('#mensagemErro').text(data.erro || 'Token inválido ou já utilizado.');
+                $('#erro').removeClass('d-none');
+            }
+        })
+        .catch(() => {
+            $('#loading').hide();
+            $('#erro').removeClass('d-none');
+        });
+});
+</script>
+}

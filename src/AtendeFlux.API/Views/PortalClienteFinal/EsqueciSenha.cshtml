@@ -1,0 +1,64 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-cf">
+            <div class="card-header text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-envelope me-2"></i>Esqueci minha Senha</h4>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted text-center mb-4">
+                    Informe seu e-mail e enviaremos instruções para redefinir sua senha.
+                </p>
+                <div id="alertSucesso" class="alert alert-success d-none"></div>
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+
+                <form id="formEsqueciSenha">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">E-mail</label>
+                        <input type="email" class="form-control" id="email" required autofocus>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-cf-primary btn-lg" id="btnEnviar">
+                            <i class="bi bi-envelope me-2"></i>Enviar Instruções
+                        </button>
+                    </div>
+                </form>
+                <hr>
+                <div class="text-center">
+                    <a href="/portal/login" class="text-decoration-none">Voltar ao login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    $('#formEsqueciSenha').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnEnviar');
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Enviando...');
+        $('#alertSucesso, #alertErro').addClass('d-none');
+
+        try {
+            const resp = await fetch(CF_AUTH + '/solicitar-reset-senha', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: $('#email').val().trim() })
+            });
+            const data = await resp.json();
+            $('#alertSucesso').removeClass('d-none').text(data.mensagem);
+            $('#formEsqueciSenha')[0].reset();
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text('Erro ao processar solicitação.');
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-envelope me-2"></i>Enviar Instruções');
+        }
+    });
+});
+</script>
+}

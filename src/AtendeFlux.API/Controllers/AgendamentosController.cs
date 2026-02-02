@@ -13,15 +13,18 @@ namespace AtendeFlux.API.Controllers;
 public class AgendamentosController : ControllerBase
 {
     private readonly IAgendamentoService _agendamentoService;
+    private readonly IReencaixeAutomaticoService _reencaixeAutomatico;
     private readonly ITenantContext _tenant;
     private readonly IValidator<AgendamentoCreateDto> _validator;
 
     public AgendamentosController(
         IAgendamentoService agendamentoService,
+        IReencaixeAutomaticoService reencaixeAutomatico,
         ITenantContext tenant,
         IValidator<AgendamentoCreateDto> validator)
     {
         _agendamentoService = agendamentoService;
+        _reencaixeAutomatico = reencaixeAutomatico;
         _tenant = tenant;
         _validator = validator;
     }
@@ -42,13 +45,19 @@ public class AgendamentosController : ControllerBase
     [ProducesResponseType(400)]
     public async Task<IActionResult> Criar([FromBody] AgendamentoCreateDto dto, CancellationToken ct)
     {
-        if (!_tenant.EmpresaId.HasValue) return Unauthorized();
+        Guid empresaId;
+        if (string.Equals(_tenant.Role, "AdminSistema", StringComparison.OrdinalIgnoreCase) && dto.EmpresaId.HasValue)
+            empresaId = dto.EmpresaId.Value;
+        else if (_tenant.EmpresaId.HasValue)
+            empresaId = _tenant.EmpresaId.Value;
+        else
+            return Unauthorized();
         var validation = await _validator.ValidateAsync(dto, ct);
         if (!validation.IsValid)
             return BadRequest(validation.Errors.Select(e => new { e.PropertyName, e.ErrorMessage }));
         try
         {
-            var result = await _agendamentoService.CriarAsync(_tenant.EmpresaId.Value, dto, ct);
+            var result = await _agendamentoService.CriarAsync(empresaId, dto, ct);
             return CreatedAtAction(nameof(Obter), new { id = result.Id }, result);
         }
         catch (InvalidOperationException ex)
@@ -76,6 +85,7 @@ public class AgendamentosController : ControllerBase
         if (!_tenant.EmpresaId.HasValue) return Unauthorized();
         var ok = await _agendamentoService.CancelarAsync(_tenant.EmpresaId.Value, id, ct);
         if (!ok) return NotFound();
+        await _reencaixeAutomatico.ExecutarReencaixeAsync(_tenant.EmpresaId.Value, id, ct);
         return Ok(ApiMessages.Cancelado("Agendamento"));
     }
 

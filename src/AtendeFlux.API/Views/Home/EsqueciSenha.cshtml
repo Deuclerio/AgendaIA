@@ -1,0 +1,51 @@
+@{
+    ViewData["HideNav"] = true;
+}
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
+    <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-key text-primary" style="font-size: 3rem;"></i>
+                <h4 class="mt-2">Esqueci minha senha</h4>
+                <p class="text-muted small">Informe seu e-mail cadastrado. Se existir uma conta, você receberá um link para redefinir a senha.</p>
+            </div>
+            <form id="formEsqueciSenha">
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-mail</label>
+                    <input type="email" class="form-control" id="email" name="email" required placeholder="seu@email.com" data-mask="email" />
+                </div>
+                <div id="alertEsqueci" class="alert d-none" role="alert"></div>
+                <button type="submit" class="btn btn-primary w-100" id="btnEsqueci">
+                    <span class="btn-text">Enviar link</span>
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="@Url.Action("Index", "Home")">Voltar ao login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    $('#formEsqueciSenha').on('submit', function(e) {
+        e.preventDefault();
+        var $btn = $('#btnEsqueci'), $alert = $('#alertEsqueci');
+        $alert.addClass('d-none').empty();
+        $btn.prop('disabled', true).find('.btn-text').addClass('d-none').end().find('.spinner-border').removeClass('d-none');
+        site.apiPost('/auth/solicitar-reset-senha', { email: $('#email').val() })
+            .then(function() {
+                $btn.prop('disabled', false).find('.btn-text').removeClass('d-none').end().find('.spinner-border').addClass('d-none');
+                $alert.removeClass('alert-danger').addClass('alert-success').text('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha em breve.').removeClass('d-none');
+            })
+            .fail(function(xhr) {
+                $btn.prop('disabled', false).find('.btn-text').removeClass('d-none').end().find('.spinner-border').addClass('d-none');
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao processar solicitação.';
+                $alert.removeClass('alert-success').addClass('alert-danger').text(msg).removeClass('d-none');
+            });
+    });
+});
+</script>
+}

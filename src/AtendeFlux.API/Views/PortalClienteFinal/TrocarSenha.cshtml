@@ -1,0 +1,83 @@
+@{
+    Layout = "_LayoutClienteFinal";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-cf">
+            <div class="card-header text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-key me-2"></i>Trocar Senha</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="alertSucesso" class="alert alert-success d-none"></div>
+                <div id="alertErro" class="alert alert-danger d-none"></div>
+
+                <form id="formTrocarSenha">
+                    <div class="mb-3">
+                        <label for="senhaAtual" class="form-label">Senha Atual</label>
+                        <input type="password" class="form-control" id="senhaAtual" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="novaSenha" class="form-label">Nova Senha</label>
+                        <input type="password" class="form-control" id="novaSenha" required minlength="6">
+                        <small class="text-muted">Mínimo 6 caracteres</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmarSenha" class="form-label">Confirmar Nova Senha</label>
+                        <input type="password" class="form-control" id="confirmarSenha" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-cf-primary btn-lg" id="btnTrocar">
+                            <i class="bi bi-check-lg me-2"></i>Trocar Senha
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    if (!cfIsLogado()) {
+        window.location.href = '/portal/login';
+        return;
+    }
+
+    $('#formTrocarSenha').on('submit', async function(e) {
+        e.preventDefault();
+        const btn = $('#btnTrocar');
+        $('#alertSucesso, #alertErro').addClass('d-none');
+
+        if ($('#novaSenha').val() !== $('#confirmarSenha').val()) {
+            $('#alertErro').removeClass('d-none').text('As senhas não conferem.');
+            return;
+        }
+
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Alterando...');
+
+        try {
+            const resp = await cfFetch(CF_AUTH + '/troca-senha', {
+                method: 'POST',
+                body: {
+                    senhaAtual: $('#senhaAtual').val(),
+                    novaSenha: $('#novaSenha').val()
+                }
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.erro);
+            
+            localStorage.removeItem('cf_alterar_senha');
+            $('#alertTrocaSenha').addClass('d-none');
+            $('#alertSucesso').removeClass('d-none').text('Senha alterada com sucesso!');
+            $('#formTrocarSenha')[0].reset();
+        } catch (err) {
+            $('#alertErro').removeClass('d-none').text(err.message);
+        } finally {
+            btn.prop('disabled', false).html('<i class="bi bi-check-lg me-2"></i>Trocar Senha');
+        }
+    });
+});
+</script>
+}

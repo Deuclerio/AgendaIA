@@ -1,0 +1,239 @@
+@{
+    ViewData["Title"] = "Detalhe do usuário";
+    var usuarioId = ViewData["UsuarioId"]?.ToString() ?? "";
+    var modo = (ViewData["Modo"]?.ToString() ?? "editar").ToLowerInvariant();
+    var somenteLeitura = modo == "ver";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">@(somenteLeitura ? "Ver usuário" : "Editar usuário")</h1>
+    <div class="d-flex gap-2">
+        @if (somenteLeitura)
+        {
+            <a href="@Url.Action("UsuarioDetalhe", "Admin", new { area = "Admin", id = usuarioId, modo = "editar" })" class="btn btn-primary btn-sm"><i class="bi bi-pencil"></i> Editar este usuário</a>
+        }
+        <a href="@Url.Action("Usuarios", "Admin", new { area = "Admin" })" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Voltar à lista</a>
+    </div>
+</div>
+<div id="alertDetalhe" class="alert d-none mb-3" role="alert"></div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="mb-0">Dados do usuário</h6></div>
+    <div class="card-body">
+        <form id="formUsuario">
+            <input type="hidden" id="usuarioId" value="@usuarioId" />
+            <input type="hidden" id="somenteLeitura" value="@(somenteLeitura ? "true" : "false")" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="nome">Nome</label>
+                    <input type="text" class="form-control" id="nome" name="nome" @(somenteLeitura ? "readonly" : "") />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="email">E-mail</label>
+                    <input type="email" class="form-control" id="email" name="email" @(somenteLeitura ? "readonly" : "") />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Empresa</label>
+                    <input type="text" class="form-control" id="nomeEmpresa" readonly disabled />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="role">Perfil</label>
+                    <select class="form-select" id="role" name="role" @(somenteLeitura ? "disabled" : "")>
+                        <option value="0">Admin Sistema</option>
+                        <option value="1">Dono Empresa</option>
+                        <option value="2">Funcionário</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="ativo" name="ativo" @(somenteLeitura ? "disabled" : "") />
+                        <label class="form-check-label" for="ativo">Usuário ativo (pode fazer login)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="alterarSenhaNoProximoLogin" name="alterarSenhaNoProximoLogin" @(somenteLeitura ? "disabled" : "") />
+                        <label class="form-check-label" for="alterarSenhaNoProximoLogin">Exigir alteração de senha no próximo login</label>
+                    </div>
+                </div>
+                @if (!somenteLeitura)
+                {
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary" id="btnSalvar">Salvar alterações</button>
+                </div>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="mb-0">Alterar senha manualmente</h6></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Defina uma nova senha para este usuário. A flag &quot;alterar senha no próximo login&quot; será removida.</p>
+        <form id="formAlterarSenha">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="novaSenha">Nova senha</label>
+                    <input type="password" class="form-control" id="novaSenha" name="novaSenha" minlength="6" maxlength="100" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="confirmarSenha">Confirmar senha</label>
+                    <input type="password" class="form-control" id="confirmarSenha" name="confirmarSenha" minlength="6" maxlength="100" autocomplete="new-password" placeholder="Repita a nova senha" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-warning" id="btnAlterarSenha"><i class="bi bi-key"></i> Alterar senha</button>
+                </div>
+            </div>
+        </form>
+        <div id="alertSenha" class="alert d-none mt-3 mb-0" role="alert"></div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Histórico de edições</h6>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnAtualizarHistorico"><i class="bi bi-arrow-clockwise"></i> Atualizar</button>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Quem editou</th>
+                        <th>Campo</th>
+                        <th>Valor anterior</th>
+                        <th>Valor novo</th>
+                    </tr>
+                </thead>
+                <tbody id="listaHistorico"></tbody>
+            </table>
+        </div>
+        <p id="historicoVazio" class="text-muted small mb-0 d-none">Nenhuma edição registrada para este usuário.</p>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function() {
+    var id = $('#usuarioId').val();
+    if (!id) { $('#alertDetalhe').removeClass('d-none').addClass('alert-danger').text('ID do usuário não informado.'); return; }
+
+    function fmtData(d) {
+        if (!d) return '-';
+        var dt = new Date(d);
+        return isNaN(dt.getTime()) ? d : dt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function carregarUsuario() {
+        site.apiGet('/admin/usuarios/' + id)
+            .done(function(u) {
+                $('#nome').val(u.nome || '');
+                $('#email').val(u.email || '');
+                $('#nomeEmpresa').val(u.nomeEmpresa || '-');
+                $('#role').val(u.role != null ? u.role : 1);
+                $('#ativo').prop('checked', u.ativo !== false);
+                $('#alterarSenhaNoProximoLogin').prop('checked', !!u.alterarSenhaNoProximoLogin);
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada.' : 'Acesso negado.'); return; }
+                if (xhr.status === 404) { $('#alertDetalhe').removeClass('d-none').addClass('alert-danger').text('Usuário não encontrado.'); return; }
+                $('#alertDetalhe').removeClass('d-none').addClass('alert-danger').text('Erro ao carregar usuário.').show();
+            });
+    }
+
+    function carregarHistorico() {
+        site.apiGet('/admin/usuarios/' + id + '/historico')
+            .done(function(list) {
+                var t = $('#listaHistorico'); t.empty();
+                $('#historicoVazio').addClass('d-none');
+                if (!list || list.length === 0) {
+                    t.append('<tr><td colspan="5" class="text-muted">Nenhuma edição registrada</td></tr>');
+                    $('#historicoVazio').removeClass('d-none');
+                    return;
+                }
+                list.forEach(function(h) {
+                    t.append('<tr>' +
+                        '<td>' + fmtData(h.dataEdicao) + '</td>' +
+                        '<td>' + (h.nomeAdmin || h.adminUsuarioId || '-') + '</td>' +
+                        '<td>' + (h.campo || '-') + '</td>' +
+                        '<td>' + (h.valorAnterior != null ? h.valorAnterior : '-') + '</td>' +
+                        '<td>' + (h.valorNovo != null ? h.valorNovo : '-') + '</td>' +
+                        '</tr>');
+                });
+            })
+            .fail(function(xhr) {
+                if (xhr.status === 401 || xhr.status === 403) { site.showGlobalError(xhr.status === 401 ? 'Sessão expirada.' : 'Acesso negado.'); return; }
+                $('#listaHistorico').html('<tr><td colspan="5" class="text-danger">Erro ao carregar histórico.</td></tr>');
+            });
+    }
+
+    carregarUsuario();
+    carregarHistorico();
+    $('#btnAtualizarHistorico').on('click', carregarHistorico);
+
+    $('#formUsuario').on('submit', function(e) {
+        e.preventDefault();
+        if ($('#somenteLeitura').val() === 'true') return;
+        var payload = {
+            nome: $('#nome').val() || null,
+            email: $('#email').val() || null,
+            role: parseInt($('#role').val(), 10),
+            ativo: $('#ativo').is(':checked'),
+            alterarSenhaNoProximoLogin: $('#alterarSenhaNoProximoLogin').is(':checked')
+        };
+        $('#btnSalvar').prop('disabled', true);
+        site.apiPut('/admin/usuarios/' + id, payload)
+            .done(function() {
+                $('#alertDetalhe').removeClass('alert-danger').addClass('alert-success').text('Alterações salvas com sucesso.').removeClass('d-none');
+                carregarUsuario();
+                carregarHistorico();
+            })
+            .fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Erro ao salvar.';
+                $('#alertDetalhe').removeClass('alert-success').addClass('alert-danger').text(msg).removeClass('d-none');
+            })
+            .always(function() { $('#btnSalvar').prop('disabled', false); });
+    });
+
+    $('#formAlterarSenha').on('submit', function(e) {
+        e.preventDefault();
+        var nova = ($('#novaSenha').val() || '').trim();
+        var conf = ($('#confirmarSenha').val() || '').trim();
+        $('#alertSenha').addClass('d-none');
+        if (nova.length < 6) {
+            $('#alertSenha').removeClass('d-none alert-success').addClass('alert-danger').text('A senha deve ter no mínimo 6 caracteres.').show();
+            return;
+        }
+        if (nova !== conf) {
+            $('#alertSenha').removeClass('d-none alert-success').addClass('alert-danger').text('As senhas não coincidem.').show();
+            return;
+        }
+        $('#btnAlterarSenha').prop('disabled', true);
+        site.apiPut('/admin/usuarios/' + id + '/alterar-senha', { novaSenha: nova })
+            .done(function() {
+                $('#alertSenha').removeClass('alert-danger').addClass('alert-success').text('Senha alterada com sucesso.').removeClass('d-none');
+                $('#novaSenha').val(''); $('#confirmarSenha').val('');
+                carregarUsuario();
+            })
+            .fail(function(xhr) {
+                var r = xhr.responseJSON;
+                var msg = 'Erro ao alterar senha.';
+                if (r) {
+                    if (r.message) msg = r.message;
+                    else if (r.errors && r.errors.NovaSenha && r.errors.NovaSenha.length) msg = r.errors.NovaSenha[0];
+                    else if (r.errors && typeof r.errors === 'object') {
+                        var first = Object.keys(r.errors)[0];
+                        if (first && r.errors[first] && r.errors[first].length) msg = r.errors[first][0];
+                    }
+                    else if (r.title) msg = r.title;
+                } else if (xhr.status === 401) msg = 'Sessão expirada. Faça login novamente.';
+                else if (xhr.status === 403) msg = 'Acesso negado.';
+                else if (xhr.status === 404) msg = 'Usuário não encontrado.';
+                $('#alertSenha').removeClass('alert-success').addClass('alert-danger').text(msg).removeClass('d-none');
+            })
+            .always(function() { $('#btnAlterarSenha').prop('disabled', false); });
+    });
+});
+</script>
+}
